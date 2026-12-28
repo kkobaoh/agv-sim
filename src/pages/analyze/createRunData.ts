@@ -23,7 +23,7 @@ export function createRunData(logText: string, mapText: string, spec: AgvSpec): 
   const logs = parseLogFile(logText, 0);
   if (logs.entries.length === 0) throw new InputFileError("ログファイルに、読める行がありません。書式に合う読み取り役があるか確かめてください。");
   return {
-    config: { ...spec, agvCount: countAgvs(logs), equipmentCount: map.loadPorts.length, durationMin: logs.endSec / 60 },
+    config: { ...spec, agvCount: countAgvs(logs), equipmentCount: countEquipments(map), durationMin: logs.endSec / 60 },
     map,
     progress: { state: "completed", elapsedSec: logs.endSec, durationSec: logs.endSec },
     logText,
@@ -39,6 +39,11 @@ function parseMapFile(text: string): MapInfo {
     // 下でまとめてエラーにする
   }
   throw new InputFileError("マップファイルを読めません。points・edges・loadPorts のあるJSONを選んでください。");
+}
+
+/** マップにある装置の台数。ロードポートが複数ある装置も1台と数える */
+function countEquipments(map: MapInfo): number {
+  return new Set(map.loadPorts.map((port) => port.equipmentId)).size;
 }
 
 /** ログに出てくるAGVの台数 */

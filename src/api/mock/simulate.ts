@@ -67,7 +67,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
       const timer = timers[i]!;
       if (timer.at > t) continue;
       timers.splice(i, 1);
-      logs.entries.push({ kind: "equipment", timeSec: t, equipmentId: timer.loadPort.id, type: timer.type });
+      logs.entries.push({ kind: "equipment", timeSec: t, equipmentId: timer.loadPort.equipmentId, type: timer.type });
       const point = timer.loadPort.pointId;
       jobs.push(timer.type === "receiveReady" ? [STOCKER_IN, point] : [point, STOCKER_OUT]);
     }
@@ -158,7 +158,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     a.stops.shift();
     const received = a.stops.length === 0; // 搬送の最後 = 装置へワークを渡した
     logs.entries.push({
-      kind: "equipment", timeSec: t, equipmentId: loadPort.id, type: received ? "workReceived" : "workHandedOver",
+      kind: "equipment", timeSec: t, equipmentId: loadPort.equipmentId, type: received ? "workReceived" : "workHandedOver",
     });
     if (a.point !== STOCKER_IN && a.point !== STOCKER_OUT) {
       timers.push({

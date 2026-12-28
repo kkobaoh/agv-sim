@@ -1,5 +1,6 @@
 import type { EquipmentLog } from "../types/log";
 import type { LoadPort, PointId } from "../types/map";
+import { findLoadPort } from "./findLoadPort";
 
 /** 装置が知らせた、ワークの受け渡しの完了 */
 export interface Handover {
@@ -9,14 +10,13 @@ export interface Handover {
   agvLoaded: boolean;
 }
 
-/** 装置のイベントから、受け渡しの完了だけを取り出し、ロードポートのあるポイントを付ける */
+/** 装置のイベントから、受け渡しの完了だけを取り出し、受け渡しに使ったロードポートのポイントを付ける */
 export function toHandovers(events: EquipmentLog[], loadPorts: LoadPort[]): Handover[] {
-  const pointOf = new Map(loadPorts.map((p) => [p.id, p.pointId]));
   return events.flatMap(({ equipmentId, timeSec, type }) => {
-    const pointId = pointOf.get(equipmentId);
-    if (pointId === undefined) return [];
     if (type !== "workReceived" && type !== "workHandedOver") return [];
-    return [{ pointId, timeSec, agvLoaded: type === "workHandedOver" }];
+    const loadPort = findLoadPort(loadPorts, equipmentId, type);
+    if (!loadPort) return [];
+    return [{ pointId: loadPort.pointId, timeSec, agvLoaded: type === "workHandedOver" }];
   });
 }
 

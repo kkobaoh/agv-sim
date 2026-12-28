@@ -51,14 +51,16 @@ export const ROUTES: Route[] = EDGES.flatMap(({ pointA, pointB, distanceMm, dire
   return { aToB: [forward], bToA: [backward], both: [forward, backward] }[direction];
 });
 
-/** 見本のマップ。装置のロードポートは1段目に左から並べる */
+/** 装置に1つだけある、ロードとアンロードの両方に使うロードポート */
+const bothPort = (equipmentId: string, portPointId: PointId, transferHeightMm: number): LoadPort =>
+  ({ id: equipmentId, equipmentId, type: "both", pointId: portPointId, transferHeightMm });
+
+/** 見本のマップ。入庫棚は取り出すだけ、出庫棚は入れるだけ。装置のロードポートは1段目に左から並べる */
 export function createMockMap(equipmentCount: number): MapInfo {
   const loadPorts: LoadPort[] = [
-    { id: "入庫棚", pointId: STOCKER_IN, transferHeightMm: 800 },
-    { id: "出庫棚", pointId: STOCKER_OUT, transferHeightMm: 800 },
-    ...Array.from({ length: equipmentCount }, (_, i) => ({
-      id: `装置${i + 1}`, pointId: pointId(1, i + 2), transferHeightMm: 1200 + (i % 3) * 300,
-    })),
+    { id: "入庫棚", equipmentId: "入庫棚", type: "unload", pointId: STOCKER_IN, transferHeightMm: 800 },
+    { id: "出庫棚", equipmentId: "出庫棚", type: "load", pointId: STOCKER_OUT, transferHeightMm: 800 },
+    ...Array.from({ length: equipmentCount }, (_, i) => bothPort(`装置${i + 1}`, pointId(1, i + 2), 1200 + (i % 3) * 300)),
   ];
   const pointIds = [...new Set(EDGES.flatMap((e) => [e.pointA, e.pointB]))];
   return {

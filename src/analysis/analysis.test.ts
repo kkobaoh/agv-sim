@@ -18,8 +18,8 @@ const map: MapInfo = {
     { pointA: 2, pointB: 3, angleDeg: 270, distanceMm: 2000, direction: "both" },
   ],
   loadPorts: [
-    { id: "EQ-A", pointId: 1, transferHeightMm: 500 },
-    { id: "EQ-C", pointId: 3, transferHeightMm: 1000 },
+    { id: "EQ-A", equipmentId: "EQ-A", type: "both", pointId: 1, transferHeightMm: 500 },
+    { id: "EQ-C", equipmentId: "EQ-C", type: "both", pointId: 3, transferHeightMm: 1000 },
   ],
 };
 const config = {
@@ -163,6 +163,32 @@ describe("analyzeLogs", () => {
   it("装置の待ち時間と受け渡しの遅れを出す", () => {
     expect(standardTransferSec(1000, config)).toBe(25);
     expect(a.equipments[1]).toMatchObject({ receiveWaitSec: 13, transferCount: 1, avgTransferDelaySec: 2 });
+  });
+
+  it("ロードとアンロードが1対の装置は、知らせの向きでロードポートを決め、1台にまとめる", () => {
+    // 同じ装置EQの、取り出し口が1、入れ口が3
+    const pairMap: MapInfo = {
+      ...map,
+      loadPorts: [
+        { id: "EQ-OUT", equipmentId: "EQ", type: "unload", pointId: 1, transferHeightMm: 500 },
+        { id: "EQ-IN", equipmentId: "EQ", type: "load", pointId: 3, transferHeightMm: 1000 },
+      ],
+    };
+    const renamed = logs.entries.map((e) => (e.kind === "equipment" ? { ...e, equipmentId: "EQ" } : e));
+    const pair = analyzeLogs({ ...logs, entries: renamed }, pairMap, config);
+    expect(pair.transports).toEqual(a.transports);
+    expect(pair.warnings).toEqual([]);
+    expect(pair.equipments).toEqual([{
+      equipmentId: "EQ", pointIds: [1, 3], receiveWaitSec: 13, unloadWaitSec: 0, transferCount: 2,
+      avgTransferDelaySec: (a.equipments[0]!.avgTransferDelaySec! + a.equipments[1]!.avgTransferDelaySec!) / 2,
+    }]);
+  });
+
+  it("向きの合うロードポートのない知らせは、数えない", () => {
+    const loadOnly = { ...map, loadPorts: map.loadPorts.map((p) => ({ ...p, type: "load" as const })) };
+    const result = analyzeLogs(logs, loadOnly, config);
+    expect(result.transports).toEqual([]); // 取り出した知らせを使えないので、受け取りが成り立たない
+    expect(result.warnings[0]).toContain("知らせがありません");
   });
 
   it("搬送1回にまとめる", () => {

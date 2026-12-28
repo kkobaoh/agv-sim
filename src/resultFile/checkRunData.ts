@@ -31,7 +31,10 @@ const isEdge = shapeOf({
   pointA: isInteger, pointB: isInteger, angleDeg: isNumber, distanceMm: isNumber,
   direction: oneOf("aToB", "bToA", "both"),
 });
-const isLoadPort = shapeOf({ id: isString, pointId: isInteger, transferHeightMm: isNumber });
+const isLoadPort = shapeOf({
+  id: isString, equipmentId: isString, type: oneOf("load", "unload", "both"),
+  pointId: isInteger, transferHeightMm: isNumber,
+});
 const isMapShape = shapeOf({ points: listOf(isPoint), edges: listOf(isEdge), loadPorts: listOf(isLoadPort) });
 
 /** 外から来た値が、マップの形をしているか */

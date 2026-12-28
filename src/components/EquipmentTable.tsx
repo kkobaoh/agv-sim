@@ -20,7 +20,7 @@ export function EquipmentTable({ equipments }: { equipments: EquipmentStat[] }) 
           {equipments.map((e) => (
             <tr key={e.equipmentId} className="border-t border-slate-200">
               <td className="p-2 text-left font-medium">{e.equipmentId}</td>
-              <td className="p-2 text-left">{e.pointId}</td>
+              <td className="p-2 text-left">{e.pointIds.join("、")}</td>
               <td className="p-2">{formatSec(e.receiveWaitSec)}</td>
               <td className="p-2">{formatSec(e.unloadWaitSec)}</td>
               <td className="p-2">{e.transferCount}回</td>

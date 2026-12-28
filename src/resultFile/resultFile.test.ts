@@ -32,6 +32,7 @@ describe("結果ファイル", () => {
     ["知らないパネルの種類", edit((f) => { f.map.points[0].panelType = "x"; }), "中身が壊れています"],
     ["エッジの距離がない", edit((f) => { delete f.map.edges[3].distanceMm; }), "中身が壊れています"],
     ["設定の値が文字", edit((f) => { f.config.agvSpeedMmPerSec = "500"; }), "中身が壊れています"],
+    ["ロードポートの向きがない", edit((f) => { delete f.map.loadPorts[0].type; }), "中身が壊れています"],
     ["ログが文字でない", edit((f) => { f.log = null; }), "中身が壊れています"],
     ["進捗の状態が違う", edit((f) => { f.progress.state = "done"; }), "中身が壊れています"],
   ])("%s ファイルは開かない", (_name, text, message) => {

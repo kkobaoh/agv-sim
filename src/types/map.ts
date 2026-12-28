@@ -26,9 +26,21 @@ export interface Edge {
   direction: EdgeDirection;
 }
 
-/** ワークを受け渡す場所 */
+/**
+ * ロードポートの向き。装置から見たもので、
+ * load = 装置へワークを入れる専用、unload = 装置から取り出す専用、both = 両方
+ */
+export type LoadPortType = "load" | "unload" | "both";
+
+/**
+ * 装置がワークを受け渡す場所。1つの装置に、複数あることもある。
+ * ふつうは両方に使うものが1つで、まれに、ロード専用とアンロード専用が1対になっている
+ */
 export interface LoadPort {
   id: string;
+  /** このロードポートを持つ装置 */
+  equipmentId: string;
+  type: LoadPortType;
   pointId: PointId;
   /** AGVがロードポートの上にいる位置から、受け渡し場所までの高さ */
   transferHeightMm: number;

@@ -73,7 +73,7 @@ describe("床のパネル", () => {
   const tileMap: MapInfo = {
     points: [point(1), point(2, "transfer"), point(3, "standby"), point(4)],
     edges: [edge(1, 2, LEFT, 6000), edge(1, 3, ABOVE, 3000)],
-    loadPorts: [{ id: "装置1", pointId: 2, transferHeightMm: 1000 }],
+    loadPorts: [{ id: "装置1", equipmentId: "装置1", type: "both", pointId: 2, transferHeightMm: 1000 }],
   };
   const tiles = pointTiles(tileMap, positions);
   const tile = (id: number) => tiles.find((t) => t.id === id)!;

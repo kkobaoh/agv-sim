@@ -58,8 +58,8 @@
     { "pointA": 101, "pointB": 201, "angleDeg": 0, "distanceMm": 4000, "direction": "both" }
   ],
   "loadPorts": [
-    { "id": "入庫棚", "pointId": 201, "transferHeightMm": 800 },
-    { "id": "装置1", "pointId": 102, "transferHeightMm": 1200 }
+    { "id": "入庫棚", "equipmentId": "入庫棚", "type": "unload", "pointId": 201, "transferHeightMm": 800 },
+    { "id": "装置1", "equipmentId": "装置1", "type": "both", "pointId": 102, "transferHeightMm": 1200 }
   ]
 }
 ```
@@ -80,7 +80,11 @@
 
 地図のポイントの位置は、角度と距離から計算します。一周して位置が合わないなどの矛盾は、画面に警告を出します。
 
-**`loadPorts`**：ワークを受け渡す場所。`transferHeightMm` は、AGVがその上にいる位置から、受け渡し場所までの高さです。
+**`loadPorts`**：装置がワークを受け渡す場所。1つの装置に複数あることもあります。
+
+- `equipmentId`：このロードポートを持つ装置。
+- `type`：向き。装置から見たものです。`both`（ロードとアンロードの両方）、`load`（装置へ入れる専用）、`unload`（装置から取り出す専用）。ふつうは `both` が1つで、まれに `load` と `unload` が1対になります。
+- `transferHeightMm`：AGVがその上にいる位置から、受け渡し場所までの高さ。
 
 ## 進捗（`GET progress`）
 
@@ -123,9 +127,9 @@
 | `MOVE` | 着いたポイント | 移動して、ポイントに着いたとき（通過も含む）。**開始時の位置も、開始の時刻で出す** |
 | `ROTATE` | なし | その場での回転が **終わった** とき |
 | `STATUS` | `moving`（動作中。回転も含む）、`stopped`（停止中）、`charging`（充電中）、`transferring`（受け渡し中） | 状態が変わったとき |
-| `EQUIPMENT` | 下の表 | 装置から知らせが出たとき。IDは `loadPorts` の `id` |
+| `EQUIPMENT` | 下の表 | 装置から知らせが出たとき。IDは装置のID（`loadPorts` の `equipmentId`） |
 
-`EQUIPMENT` の値。向きは装置から見たものです。
+`EQUIPMENT` の値。向きは装置から見たものです。 どのロードポートのことかは、値で決めます。入れる側（`receiveReady`・`workReceived`）は `load` か `both` のロードポート、取り出す側（`unloadReady`・`workHandedOver`）は `unload` か `both` のロードポートです。同じ向きのロードポートが複数ある装置は、ログからは見分けられません。
 
 | 値 | いつ出すか | 画面での使い道 |
 |---|---|---|

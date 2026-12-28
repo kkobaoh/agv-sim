@@ -62,8 +62,10 @@ export interface GoalChange {
   timeSec: number;
 }
 
-/** ロードポートがAGVを呼んだ知らせ */
+/** 装置がAGVを呼んだ知らせ */
 export interface TransferRequest {
+  equipmentId: string;
+  /** 知らせの向きから決めた、受け渡しに使うロードポート */
   loadPortId: string;
   type: "receiveReady" | "unloadReady";
   timeSec: number;
@@ -109,7 +111,8 @@ export interface AgvStat {
 
 export interface EquipmentStat {
   equipmentId: string;
-  pointId: PointId;
+  /** ロードポートのあるポイント。ロードポートの数だけある */
+  pointIds: PointId[];
   /** 受け取り可能 → 受け渡し開始の待ち時間 */
   receiveWaitSec: number;
   /** 払い出し可能 → 受け渡し開始の待ち時間 */

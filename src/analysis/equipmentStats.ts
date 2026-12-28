@@ -1,6 +1,6 @@
-import type { EquipmentStat, Timeline, Transfer, TransferRequest } from "../types/analysis";
-import type { MapInfo } from "../types/map";
-import { sum } from "./collections";
+import type { EquipmentStat, Timeline, TransferRequest } from "../types/analysis";
+import type { LoadPort, MapInfo } from "../types/map";
+import { groupBy, sum } from "./collections";
 
 export interface TransferSpec {
   hoistSpeedMmPerSec: number;
@@ -12,18 +12,19 @@ export function standardTransferSec(heightMm: number, spec: TransferSpec): numbe
   return (heightMm * 2) / spec.hoistSpeedMmPerSec + spec.transferFixedSec;
 }
 
-/** ロードポートごとに、AGVを待った時間と、受け渡しの遅れを集計する */
+/** 装置ごとに、AGVを待った時間と、受け渡しの遅れを集計する。ロードポートが複数ある装置は、合わせて1行にする */
 export function equipmentStats(timeline: Timeline, map: MapInfo, config: TransferSpec): EquipmentStat[] {
-  return map.loadPorts.map(({ id, pointId, transferHeightMm }) => {
-    const requests = timeline.requests.filter((r) => r.loadPortId === id);
-    const transfers = timeline.transfers.filter((t) => t.pointId === pointId);
+  const portsByEquipment = groupBy(map.loadPorts, (p) => p.equipmentId);
+  return [...portsByEquipment].map(([equipmentId, ports]) => {
+    const requests = timeline.requests.filter((r) => r.equipmentId === equipmentId);
+    const delays = ports.flatMap((port) => transferDelaySecs(port, timeline, config));
     return {
-      equipmentId: id,
-      pointId,
+      equipmentId,
+      pointIds: ports.map((p) => p.pointId),
       receiveWaitSec: waitSec(requests.filter((r) => r.type === "receiveReady"), timeline.endSec),
       unloadWaitSec: waitSec(requests.filter((r) => r.type === "unloadReady"), timeline.endSec),
-      transferCount: transfers.length,
-      avgTransferDelaySec: averageDelaySec(transfers, standardTransferSec(transferHeightMm, config)),
+      transferCount: delays.length,
+      avgTransferDelaySec: delays.length > 0 ? sum(delays) / delays.length : null,
     };
   });
 }
@@ -33,8 +34,10 @@ function waitSec(requests: TransferRequest[], endSec: number): number {
   return sum(requests.map((r) => (r.answeredBy?.startSec ?? endSec) - r.timeSec));
 }
 
-/** 標準の受け渡し時間からの遅れの平均。実績がなければnull */
-function averageDelaySec(transfers: Transfer[], standardSec: number): number | null {
-  if (transfers.length === 0) return null;
-  return sum(transfers.map((t) => t.endSec - t.startSec - standardSec)) / transfers.length;
+/** そのロードポートでの受け渡し1回ごとの、標準の時間からの遅れ。標準の時間は高さで変わる */
+function transferDelaySecs({ pointId, transferHeightMm }: LoadPort, timeline: Timeline, config: TransferSpec): number[] {
+  const standardSec = standardTransferSec(transferHeightMm, config);
+  return timeline.transfers
+    .filter((t) => t.pointId === pointId)
+    .map((t) => t.endSec - t.startSec - standardSec);
 }

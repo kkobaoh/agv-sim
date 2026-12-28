@@ -61,7 +61,7 @@ export type EquipmentEventType =
 export interface EquipmentLog {
   kind: "equipment";
   timeSec: number;
-  /** ロードポートのID */
+  /** 装置のID。どのロードポートのことかは、知らせの向きで決まる（findLoadPort） */
   equipmentId: string;
   type: EquipmentEventType;
 }

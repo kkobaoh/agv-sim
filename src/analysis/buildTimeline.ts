@@ -22,7 +22,7 @@ export function buildTimeline(logs: SimulationLogs, loadPorts: LoadPort[]): Time
   for (const agvId of agvIds) {
     trackAgv(agvId, agvLogs.filter((l) => l.agvId === agvId), handovers, timeline);
   }
-  timeline.requests = loadPorts.flatMap((loadPort) => findRequests(loadPort, equipmentLogs, timeline.segments));
+  timeline.requests = findRequests(loadPorts, equipmentLogs, timeline.segments);
   return timeline;
 }
 

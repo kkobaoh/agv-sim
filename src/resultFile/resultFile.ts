@@ -3,7 +3,7 @@ import { isRunData } from "./checkRunData";
 
 const FORMAT = "agv-sim-result";
 /** 中身の形を変えたら上げる。古い版のファイルは開けなくなる */
-const VERSION = 1;
+const VERSION = 2;
 
 /** 結果ファイルを読めないときのエラー。message は画面にそのまま出す */
 export class ResultFileError extends Error {}
