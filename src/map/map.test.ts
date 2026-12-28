@@ -51,6 +51,15 @@ describe("buildLayout", () => {
     expect(buildLayout(extra, map).problems).toEqual(["A–D：APIに距離がありません"]);
   });
 
+  it("最初の通路が間違っていても、残りの位置は決める", () => {
+    const { layout, problems } = buildLayout({ lines: [{ direction: "right", points: ["A", "D"] }, ...file.lines] }, map);
+    expect(layout.size).toBe(4);
+    expect(problems).toEqual(["A–D：APIに距離がありません"]);
+    // 先頭のIDの書き間違い
+    const typo = buildLayout({ lines: [{ direction: "right", points: ["X", "B"] }, ...file.lines.slice(1)] }, map);
+    expect(typo.layout.size).toBe(4);
+  });
+
   it("サンプルの layout.json はAPIの情報と合っている", () => {
     expect(buildLayout(sampleLayout, sampleMap).problems).toEqual([]);
   });

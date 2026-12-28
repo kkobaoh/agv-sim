@@ -4,59 +4,54 @@ import type { LayoutFile, MapInfo } from "../types/map";
 /** ポイントの位置（mm）。表示専用で、解析には使わない */
 export type PointLayout = Map<string, { x: number; y: number }>;
 
+/** 隣り合う2点。toは、fromから右へdx、下へdyの位置にある */
+interface Link { from: string; to: string; dx: number; dy: number }
+
 /** 一周したときの位置のずれを、ここまでは測定誤差とみなす */
 const TOLERANCE_MM = 100;
 
 /** ラインの向きとAPIの距離から、各ポイントの位置を決める。矛盾は problems に入れる */
 export function buildLayout(file: LayoutFile, map: MapInfo): { layout: PointLayout; problems: string[] } {
   const distances = toDistanceMap(map.pointDistances);
-  const problems: string[] = [];
-  const known = new Set(map.pointIds);
-  const neighbors = new Map<string, { to: string; dx: number; dy: number }[]>();
-  const connect = (from: string, to: string, dx: number, dy: number) =>
-    neighbors.set(from, [...(neighbors.get(from) ?? []), { to, dx, dy }]);
+  const problems = new Set<string>();
 
-  const written = new Set<string>();
+  const links: Link[] = [];
   for (const { direction, points } of file.lines) {
     points.slice(1).forEach((to, i) => {
       const from = points[i]!;
       const distance = distances.get(edgeKey(from, to));
-      if (distance === undefined) {
-        problems.push(`${from}–${to}：APIに距離がありません`);
-        return;
-      }
-      written.add(edgeKey(from, to));
-      const [dx, dy] = direction === "right" ? [distance, 0] : [0, distance];
-      connect(from, to, dx, dy);
-      connect(to, from, -dx, -dy);
+      if (distance === undefined) problems.add(`${from}–${to}：APIに距離がありません`);
+      else links.push({ from, to, dx: direction === "right" ? distance : 0, dy: direction === "down" ? distance : 0 });
     });
   }
-  for (const d of map.pointDistances) {
-    if (!written.has(edgeKey(d.from, d.to))) problems.push(`${d.from}–${d.to}：layout.json にありません`);
+  const written = new Set(links.map((l) => edgeKey(l.from, l.to)));
+  for (const { from, to } of map.pointDistances) {
+    if (!written.has(edgeKey(from, to))) problems.add(`${from}–${to}：layout.json にありません`);
   }
 
-  // 最初のポイントから、つながりをたどって位置を決める
-  const layout: PointLayout = new Map();
-  const start = file.lines[0]?.points[0];
-  const queue = start !== undefined && known.has(start) ? [start] : [];
-  if (queue[0]) layout.set(queue[0], { x: 0, y: 0 });
-  const mismatched = new Set<string>();
-  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-    const base = layout.get(id)!;
-    for (const { to, dx, dy } of neighbors.get(id) ?? []) {
-      const position = { x: base.x + dx, y: base.y + dy };
-      const placed = layout.get(to);
-      if (!placed) {
-        layout.set(to, position);
-        queue.push(to);
-      } else if (Math.hypot(placed.x - position.x, placed.y - position.y) > TOLERANCE_MM) {
-        const key = edgeKey(id, to);
-        if (!mismatched.has(key)) problems.push(`${id}–${to}：一周したときに位置が合いません（向きか距離の間違い）`);
-        mismatched.add(key);
-      }
+  const layout = placePoints(links);
+  for (const { from, to, dx, dy } of links) {
+    const a = layout.get(from);
+    const b = layout.get(to);
+    if (a && b && Math.hypot(a.x + dx - b.x, a.y + dy - b.y) > TOLERANCE_MM) {
+      problems.add(`${from}–${to}：一周したときに位置が合いません（向きか距離の間違い）`);
     }
   }
   const unplaced = map.pointIds.filter((id) => !layout.has(id));
-  if (unplaced.length > 0) problems.push(`位置が決まらないポイント：${unplaced.join("、")}`);
-  return { layout, problems };
+  if (unplaced.length > 0) problems.add(`位置が決まらないポイント：${unplaced.join("、")}`);
+  return { layout, problems: [...problems] };
+}
+
+/** 最初のポイントを原点にして、つながりを近い順にたどる */
+function placePoints(links: Link[]): PointLayout {
+  const layout: PointLayout = new Map();
+  if (links[0]) layout.set(links[0].from, { x: 0, y: 0 });
+  // Mapは、たどっている途中に足したポイントも、続けてたどる
+  for (const [id, { x, y }] of layout) {
+    for (const { from, to, dx, dy } of links) {
+      if (from === id && !layout.has(to)) layout.set(to, { x: x + dx, y: y + dy });
+      if (to === id && !layout.has(from)) layout.set(from, { x: x - dx, y: y - dy });
+    }
+  }
+  return layout;
 }
