@@ -1,22 +1,27 @@
 import type { Activity, AgvSegment, Timeline } from "../types/analysis";
 import type { MoveLog, GoalLog, RotationLog, SimulationLogs, StatusLog } from "../types/log";
+import type { Equipment } from "../types/map";
 import { classifyActivity, type AgvSituation } from "./classifyActivity";
+import { findHandover, toHandovers, type Handover } from "./handover";
 
 type AgvLog = MoveLog | RotationLog | GoalLog | StatusLog;
 
 /**
  * 瞬間のログを「区間」に変換する。以降の集計はすべてこの結果を使う。
- * AGVはワークを持たない状態から始まるものとする。
+ * AGVはワークを持たない状態から始まるものとし、ワークの有無は装置の知らせで決める。
  */
-export function buildTimeline(logs: SimulationLogs): Timeline {
-  const timeline: Timeline = { endSec: logs.endSec, segments: [], passes: [], stuckStops: [], transfers: [] };
+export function buildTimeline(logs: SimulationLogs, equipments: Equipment[]): Timeline {
+  const timeline: Timeline = {
+    endSec: logs.endSec, segments: [], passes: [], stuckStops: [], transfers: [], warnings: [],
+  };
+  const handovers = toHandovers(logs.equipmentEvents, equipments);
   // 同じ時刻のログは、この並び順（移動 → 回転 → 目的地 → 状態）で処理する
   const all: AgvLog[] = [...logs.moves, ...logs.rotations, ...logs.goals, ...logs.statuses];
   all.sort((a, b) => a.timeSec - b.timeSec);
 
   const agvIds = [...new Set(logs.moves.map((l) => l.agvId))].sort();
   for (const agvId of agvIds) {
-    trackAgv(agvId, all.filter((l) => l.agvId === agvId), timeline);
+    trackAgv(agvId, all.filter((l) => l.agvId === agvId), handovers, timeline);
   }
   return timeline;
 }
@@ -33,7 +38,7 @@ const INITIAL_STATE: AgvState = {
 };
 
 /** 1台分のログを順にたどり、ログから次のログまでを1つの区間にする */
-function trackAgv(agvId: string, logs: AgvLog[], timeline: Timeline): void {
+function trackAgv(agvId: string, logs: AgvLog[], handovers: Handover[], timeline: Timeline): void {
   let state = INITIAL_STATE;
   let sinceArrival: AgvSegment[] = []; // 直近のポイントに着いてからの区間
 
@@ -43,7 +48,7 @@ function trackAgv(agvId: string, logs: AgvLog[], timeline: Timeline): void {
       sinceArrival = [];
     }
     if (isRotation(log)) markTurning(sinceArrival);
-    if (finishesTransfer(state, log)) recordTransfer(log, state, timeline);
+    if (finishesTransfer(state, log)) state = finishTransfer(log, state, handovers, timeline);
 
     state = nextState(state, log);
     sinceArrival.push(...toSegments(agvId, state, log.timeSec, logs[i + 1]?.timeSec ?? timeline.endSec));
@@ -56,13 +61,7 @@ function nextState(state: AgvState, log: AgvLog): AgvState {
   if ("pointId" in log) return { ...state, currentPointId: log.pointId };
   if ("goalPointId" in log) return { ...state, goalPointId: log.goalPointId };
   if (!("status" in log) || log.status === state.status) return state;
-  return {
-    ...state,
-    status: log.status,
-    statusSinceSec: log.timeSec,
-    // 受け渡しが終わるたびに、ワークの有無が入れ替わる
-    loaded: finishesTransfer(state, log) ? !state.loaded : state.loaded,
-  };
+  return { ...state, status: log.status, statusSinceSec: log.timeSec };
 }
 
 /** 回転のログか。回転には、時刻とAGVのほかに項目がない */
@@ -118,16 +117,23 @@ function recordStuck(agvId: string, state: AgvState, sinceArrival: AgvSegment[],
   timeline.segments.push(...sinceArrival);
 }
 
-/** 終わった受け渡しを記録する。ワークを持っていれば渡した、なければ受け取った */
-function recordTransfer(log: AgvLog, state: AgvState, timeline: Timeline): void {
-  if (state.currentPointId === null) return;
-  timeline.transfers.push({
-    agvId: log.agvId,
-    pointId: state.currentPointId,
-    kind: state.loaded ? "dropoff" : "pickup",
-    startSec: state.statusSinceSec,
-    endSec: log.timeSec,
-  });
+/**
+ * 終わった受け渡しを記録し、ワークの有無を装置の知らせに合わせる。
+ * 知らせがなければ失敗とみなし、ワークの有無は変えずに警告する
+ */
+function finishTransfer(log: AgvLog, state: AgvState, handovers: Handover[], timeline: Timeline): AgvState {
+  const { currentPointId: pointId, statusSinceSec: startSec } = state;
+  if (pointId === null) return state;
+  const handover = findHandover(handovers, pointId, startSec, log.timeSec);
+  if (!handover) {
+    timeline.warnings.push(
+      `${log.agvId}: ${pointId} の受け渡しで、装置からワークを渡した・受け取った知らせがありません（${Math.round(log.timeSec)}秒）`,
+    );
+    return state;
+  }
+  const kind = handover.agvLoaded ? "pickup" : "dropoff";
+  timeline.transfers.push({ agvId: log.agvId, pointId, kind, startSec, endSec: log.timeSec });
+  return { ...state, loaded: handover.agvLoaded };
 }
 
 /** 走行中とみなす行動 */

@@ -25,10 +25,11 @@ describe("simulate", () => {
   });
 });
 
-it("装置がワークを渡した・受け取った数は、AGVの状態から数えた受け渡しと一致する", () => {
+it("装置の知らせは、すべてAGVの受け渡しと対応する", () => {
   const logs = simulate(DEFAULT_CONFIG);
   const count = (type: string) => logs.equipmentEvents.filter((e) => e.type === type).length;
-  const { transfers } = buildTimeline(logs);
+  const { transfers, warnings } = buildTimeline(logs, createMockMap(DEFAULT_CONFIG.equipmentCount).equipments);
+  expect(warnings).toEqual([]);
   expect(count("workHandedOver")).toBe(transfers.filter((t) => t.kind === "pickup").length);
   expect(count("workReceived")).toBe(transfers.filter((t) => t.kind === "dropoff").length);
   expect(count("workReceived")).toBeGreaterThan(0);

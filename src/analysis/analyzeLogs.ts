@@ -11,7 +11,7 @@ import { toTransports } from "./transports";
 
 /** 解析の入口。画面はこの関数の結果だけを使う */
 export function analyzeLogs(logs: SimulationLogs, map: MapInfo, config: SimulationConfig): Analysis {
-  const timeline = buildTimeline(logs);
+  const timeline = buildTimeline(logs, map.equipments);
   const edge = edgeStats(timeline.passes, map.pointDistances, config.agvSpeedMmPerSec);
   const equipment = equipmentStats(timeline, logs.equipmentEvents, map.equipments, config);
   return {
@@ -22,6 +22,6 @@ export function analyzeLogs(logs: SimulationLogs, map: MapInfo, config: Simulati
     equipments: equipment.equipments,
     transports: toTransports(timeline.transfers),
     openRequests: equipment.openRequests,
-    warnings: [...edge.warnings, ...equipment.warnings],
+    warnings: [...timeline.warnings, ...edge.warnings, ...equipment.warnings],
   };
 }

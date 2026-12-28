@@ -64,7 +64,7 @@ describe("classifyActivity", () => {
 });
 
 describe("buildTimeline", () => {
-  const timeline = buildTimeline(logs);
+  const timeline = buildTimeline(logs, map.equipments);
 
   it("区間に隙間も重なりもない", () => {
     expect(timeline.segments[0]!.startSec).toBe(0);
@@ -81,9 +81,29 @@ describe("buildTimeline", () => {
     ]);
   });
 
-  it("受け渡しのたびにワークの有無が入れ替わる", () => {
+  it("装置が渡したらワークあり、受け取ったらワークなしにする", () => {
     expect(timeline.transfers.map((t) => t.kind)).toEqual(["pickup", "dropoff"]);
     expect(timeline.passes.every((p) => p.loaded)).toBe(true);
+    expect(timeline.segments.at(-1)!.loaded).toBe(false);
+  });
+});
+
+describe("失敗した受け渡し", () => {
+  // Aで0〜5秒に失敗し、8秒からやり直して15秒に受け取る
+  const retried: SimulationLogs = {
+    ...logs,
+    statuses: [status(0, "transferring"), status(5, "stopped"), status(8, "transferring"), ...logs.statuses.slice(1)],
+  };
+
+  it("回数に入れず、そのあとのワークの有無もずらさない", () => {
+    const a = analyzeLogs(retried, map, config);
+    expect(a.agvs[0]).toMatchObject({ loadedDistanceMm: 3000, emptyDistanceMm: 0 });
+    expect(a.transports).toMatchObject([{ from: "A", to: "C", pickedUpSec: 8, droppedOffSec: 80 }]);
+    expect(a.equipments.map((e) => e.transferCount)).toEqual([1, 1]);
+  });
+
+  it("装置の知らせがないことを警告する", () => {
+    expect(analyzeLogs(retried, map, config).warnings).toEqual([expect.stringMatching(/1: A の受け渡しで.*知らせがありません（5秒）/)]);
   });
 });
 
@@ -92,7 +112,7 @@ describe("旋回", () => {
   const turned = { ...logs, rotations: [{ timeSec: 34, agvId: "1" }] };
 
   it("到達から回転完了までを旋回にする", () => {
-    const turning = buildTimeline(turned).segments.filter((s) => s.activity === "turning");
+    const turning = buildTimeline(turned, map.equipments).segments.filter((s) => s.activity === "turning");
     expect(turning).toMatchObject([{ fromPointId: "B", startSec: 30, endSec: 34, loaded: true }]);
   });
 
@@ -103,7 +123,7 @@ describe("旋回", () => {
   });
 
   it("回転前に止まっていた時間は、渋滞のまま残す", () => {
-    const timeline = buildTimeline({ ...logs, rotations: [{ timeSec: 27, agvId: "1" }] });
+    const timeline = buildTimeline({ ...logs, rotations: [{ timeSec: 27, agvId: "1" }] }, map.equipments);
     const activities = timeline.segments.filter((s) => s.fromPointId === "A").map((s) => s.activity);
     expect(activities).toEqual(["transferring", "turning", "congested", "turning", "loadedRun"]);
   });
@@ -162,12 +182,12 @@ describe("analyzeLogs", () => {
   });
 
   it("ワークの有無と装置イベントの矛盾を警告する", () => {
-    const wrong = { ...logs, equipmentEvents: [{ timeSec: 40, equipmentId: "EQ-C", type: "unloadReady" as const }] };
+    const wrong = { ...logs, equipmentEvents: [...logs.equipmentEvents, { timeSec: 40, equipmentId: "EQ-C", type: "unloadReady" as const }] };
     expect(analyzeLogs(wrong, map, config).warnings).toEqual([expect.stringContaining("矛盾")]);
   });
 
   it("応答のない装置イベントを未対応として数える", () => {
-    const open = { ...logs, equipmentEvents: [{ timeSec: 90, equipmentId: "EQ-A", type: "unloadReady" as const }] };
+    const open = { ...logs, equipmentEvents: [...logs.equipmentEvents, { timeSec: 90, equipmentId: "EQ-A", type: "unloadReady" as const }] };
     const result = analyzeLogs(open, map, config);
     expect(result.openRequests).toBe(1);
     expect(result.equipments[0]!.unloadWaitSec).toBe(10);

@@ -38,7 +38,7 @@ export interface StuckStop {
   congestedSec: number;
 }
 
-/** 完了した受け渡し1回分。kindはAGVから見た向き */
+/** 装置の知らせで完了を確かめた受け渡し1回分。kindはAGVから見た向き */
 export interface Transfer {
   agvId: string;
   pointId: string;
@@ -53,6 +53,7 @@ export interface Timeline {
   passes: Pass[];
   stuckStops: StuckStop[];
   transfers: Transfer[];
+  warnings: string[];
 }
 
 export interface EdgeStat {
