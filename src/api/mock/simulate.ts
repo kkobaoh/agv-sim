@@ -141,7 +141,6 @@ export function simulate(config: SimulationConfig): SimulationLogs {
 
   function beginTransfer(a: Agv, t: number): void {
     const equipment = equipmentAt.get(a.point)!;
-    logs.equipmentEvents.push({ timeSec: t, equipmentId: equipment.id, type: "transferPermitted" });
     setStatus(a, "transferring", t);
     a.waitUntil = t + Math.ceil(standardTransferSec(equipment.transferHeightMm, config)) + Math.floor(random() * 5);
   }
@@ -149,8 +148,11 @@ export function simulate(config: SimulationConfig): SimulationLogs {
   function finishTransfer(a: Agv, t: number): void {
     const equipment = equipmentAt.get(a.point)!;
     a.stops.shift();
+    const received = a.stops.length === 0; // 搬送の最後 = 装置へワークを渡した
+    logs.equipmentEvents.push({
+      timeSec: t, equipmentId: equipment.id, type: received ? "workReceived" : "workHandedOver",
+    });
     if (a.point !== STOCKER_IN && a.point !== STOCKER_OUT) {
-      const received = a.stops.length === 0; // 搬送の最後 = 装置へワークを渡した
       timers.push({
         equipment,
         at: received ? t + PROCESS_SEC + Math.floor(random() * 60) : t + 10,

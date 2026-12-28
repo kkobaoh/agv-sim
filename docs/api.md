@@ -78,7 +78,7 @@
 
 ```json
 {
-  "endSec": 20,
+  "endSec": 30,
   "goals": [{ "timeSec": 0, "agvId": "AGV1", "goalPointId": "102" }],
   "moves": [
     { "timeSec": 0, "agvId": "AGV1", "pointId": "101" },
@@ -88,11 +88,12 @@
   "statuses": [
     { "timeSec": 0, "agvId": "AGV1", "status": "moving" },
     { "timeSec": 12, "agvId": "AGV1", "status": "stopped" },
-    { "timeSec": 15, "agvId": "AGV1", "status": "transferring" }
+    { "timeSec": 15, "agvId": "AGV1", "status": "transferring" },
+    { "timeSec": 28, "agvId": "AGV1", "status": "stopped" }
   ],
   "equipmentEvents": [
     { "timeSec": 0, "equipmentId": "装置1", "type": "unloadReady" },
-    { "timeSec": 15, "equipmentId": "装置1", "type": "transferPermitted" }
+    { "timeSec": 28, "equipmentId": "装置1", "type": "workHandedOver" }
   ]
 }
 ```
@@ -103,7 +104,16 @@
 | `moves` | 移動して、ポイントに着いたとき（通過も含む）。`pointId` は着いたポイント。**開始時の位置も、`timeSec` 0 で出す** |
 | `rotations` | その場での回転が **終わった** とき |
 | `statuses` | 状態が変わったとき。`moving`（動作中。回転も含む）、`stopped`（停止中）、`charging`（充電中）、`transferring`（受け渡し中） |
-| `equipmentEvents` | `receiveReady`（ワークを受け取れる）、`unloadReady`（払い出せる）、`transferPermitted`（AGVが着いたあとの受け渡し許可） |
+| `equipmentEvents` | 装置から知らせが出たとき（下の表） |
+
+`equipmentEvents` の `type`。向きは装置から見たものです。
+
+| `type` | いつ出すか | 画面での使い道 |
+|---|---|---|
+| `receiveReady` | 次のワークを投入できるようになった | 受け取り待ちの始まり |
+| `unloadReady` | 加工が終わり、ワークを取り出せるようになった | 払い出し待ちの始まり |
+| `workReceived` | AGVからワークを受け取った | まだ使っていない |
+| `workHandedOver` | AGVへワークを渡した | まだ使っていない |
 
 守ってほしいこと（崩れると、集計を誤ります）：
 

@@ -27,7 +27,7 @@ export function equipmentStats(
 
     const wait = { receiveReady: 0, unloadReady: 0 };
     for (const e of events) {
-      if (e.equipmentId !== eq.id || e.type === "transferPermitted") continue;
+      if (e.equipmentId !== eq.id || (e.type !== "receiveReady" && e.type !== "unloadReady")) continue;
       const start = starts.find((s) => s.startSec >= e.timeSec);
       wait[e.type] += (start?.startSec ?? timeline.endSec) - e.timeSec;
       if (!start) {

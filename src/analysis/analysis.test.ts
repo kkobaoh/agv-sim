@@ -44,8 +44,9 @@ const logs: SimulationLogs = {
   ],
   equipmentEvents: [
     { timeSec: 0, equipmentId: "EQ-A", type: "unloadReady" },
+    { timeSec: 15, equipmentId: "EQ-A", type: "workHandedOver" },
     { timeSec: 40, equipmentId: "EQ-C", type: "receiveReady" },
-    { timeSec: 53, equipmentId: "EQ-C", type: "transferPermitted" },
+    { timeSec: 80, equipmentId: "EQ-C", type: "workReceived" },
   ],
 };
 
