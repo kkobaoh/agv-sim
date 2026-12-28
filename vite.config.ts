@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), mode === "api" && stubApi()],
   build: {
     rollupOptions: {
-      input: { index: "index.html", progress: "progress.html", result: "result.html" },
+      input: { index: "index.html", setup: "setup.html", progress: "progress.html", result: "result.html" },
     },
   },
   test: { environment: "jsdom" },

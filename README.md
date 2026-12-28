@@ -13,6 +13,14 @@ npm run build            # dist/ に出力。中身をIISに置けば動く（�
 npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ先は .env.api）
 ```
 
+## 手元のログを解析する
+
+最初の画面（`index.html`）で、ログファイルとマップファイルを選び、AGVの性能を入れて「解析する」を押す。シミュレータのAPIは使わない。
+
+- マップファイルは、[docs/api.md](docs/api.md) の `GET map` と同じ形のJSON
+- AGVの台数、装置の台数、時間は、ログとマップから数える
+- 解析した結果は「結果をダウンロード」で結果ファイルにできる
+
 ## ログの書式を足すとき
 
 書式ごとの読み方は「読み取り役」（`LogReader`）に分けてある。運用のログなど、書式の違うログを解析するには、読み取り役を1つ足す。解析と画面は変えなくてよい。
@@ -37,7 +45,7 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 - `src/resultFile/` 結果ファイルの書き出しと読み取り。外から来たファイルは形を確かめてから使う
 - `src/api/` `SimulatorApi` がAPIの取り決め。`VITE_API_BASE` があればHTTP、なければモックを使う
 - `dev/stubApi.ts` HTTPのAPIの仮サーバー。通信の仕様は [docs/api.md](docs/api.md)
-- `src/pages/` 画面。HTMLごとに1つ（画面の切り替えはWebサーバに任せる）
+- `src/pages/` 画面。HTMLごとに1つ（ログの解析 `index`、シミュレーションの設定 `setup`、進捗 `progress`、結果 `result`）。（画面の切り替えはWebサーバに任せる）
 
 ## 解析の流れ
 

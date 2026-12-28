@@ -36,5 +36,5 @@ function parseJson(text: string): Record<string, unknown> {
 
 /** ダウンロードするときのファイル名。設定の違いがわかるようにする */
 export function resultFileName({ config }: RunData): string {
-  return `agv-sim-result_agv${config.agvCount}_eq${config.equipmentCount}_${config.durationMin}min.json`;
+  return `agv-sim-result_agv${config.agvCount}_eq${config.equipmentCount}_${Math.round(config.durationMin)}min.json`;
 }

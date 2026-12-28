@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { openResultUrl, setupUrl } from "../lib/urls";
+import { analyzeUrl, openResultUrl, setupUrl } from "../lib/urls";
 
 /** 全画面に共通の、上の帯と見出し */
 export function Layout({ title, children }: { title: string; children: ReactNode }) {
@@ -9,8 +9,9 @@ export function Layout({ title, children }: { title: string; children: ReactNode
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <span className="font-bold">AGVシミュレータ</span>
           <nav className="flex gap-4 text-sm">
+            <a href={analyzeUrl()} className="underline underline-offset-4">ログを解析する</a>
             <a href={openResultUrl()} className="underline underline-offset-4">保存した結果を開く</a>
-            <a href={setupUrl()} className="underline underline-offset-4">新しく設定する</a>
+            <a href={setupUrl()} className="underline underline-offset-4">シミュレーションする</a>
           </nav>
         </div>
       </header>

@@ -1,4 +1,5 @@
 import type { RunData } from "../hooks/watchRun";
+import type { MapInfo } from "../types/map";
 
 /** 値が期待した形かを確かめる関数 */
 type Check = (value: unknown) => boolean;
@@ -31,13 +32,17 @@ const isEdge = shapeOf({
   direction: oneOf("aToB", "bToA", "both"),
 });
 const isLoadPort = shapeOf({ id: isString, pointId: isInteger, transferHeightMm: isNumber });
-const isMap = shapeOf({ points: listOf(isPoint), edges: listOf(isEdge), loadPorts: listOf(isLoadPort) });
+const isMapShape = shapeOf({ points: listOf(isPoint), edges: listOf(isEdge), loadPorts: listOf(isLoadPort) });
+
+/** 外から来た値が、マップの形をしているか */
+export const isMap = (value: unknown): value is MapInfo => isMapShape(value);
+
 
 const isProgress = shapeOf({
   state: oneOf("running", "completed", "cancelled"), elapsedSec: isNumber, durationSec: isNumber,
 });
 
-const isRunDataShape = shapeOf({ config: isConfig, map: isMap, progress: isProgress, logText: isString });
+const isRunDataShape = shapeOf({ config: isConfig, map: isMapShape, progress: isProgress, logText: isString });
 
 /** 外から来た値が、結果画面を出すのに必要な情報の形をしているか */
 export const isRunData = (value: unknown): value is RunData => isRunDataShape(value);
