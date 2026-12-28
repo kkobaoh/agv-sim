@@ -1,27 +1,30 @@
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { Layout } from "../../components/Layout";
-import { ResultDashboard } from "../../components/ResultDashboard";
-import { useSimulationAnalysis } from "../../hooks/useSimulationAnalysis";
-import { formatSec } from "../../lib/format";
+import { useResultFile } from "../../hooks/useResultFile";
+import { useRunData } from "../../hooks/useSimulationAnalysis";
 import { getRunId } from "../../lib/urls";
+import { downloadResultFile } from "../../resultFile/downloadResultFile";
+import { ResultFileButtons } from "./ResultFileButtons";
+import { RunResult } from "./RunResult";
 
-const STATE_LABEL = { completed: "完了", cancelled: "途中で中止", running: "実行中（途中経過）" };
-
-/** 結果画面 */
+/** 結果画面。実行IDがあればAPIから取り、結果ファイルを開いたら、そちらを出す */
 export function ResultPage() {
-  const { data, analysis, error } = useSimulationAnalysis(getRunId());
+  const runId = getRunId();
+  const fetched = useRunData(runId);
+  const file = useResultFile();
+  const data = file.opened ?? fetched.data;
+  const fetchError = file.opened ? null : fetched.error;
   return (
     <Layout title="シミュレーション結果">
-      {error && <ErrorMessage message={error} />}
-      {!data && !error && <p>読み込んでいます…</p>}
-      {data && analysis && (
-        <>
-          <p className="text-sm text-slate-600">
-            {STATE_LABEL[data.progress.state]}・{formatSec(data.progress.elapsedSec)}・AGV {data.config.agvCount}台・装置 {data.config.equipmentCount}台
-          </p>
-          <ResultDashboard analysis={analysis} map={data.map} layout={data.layout} />
-        </>
-      )}
+      <ResultFileButtons
+        onDownload={data && (() => downloadResultFile(data))}
+        onOpen={file.open}
+      />
+      {file.error && <ErrorMessage message={file.error} />}
+      {fetchError && <ErrorMessage message={fetchError} />}
+      {!data && !runId && <p>「結果ファイルを開く」から、ダウンロードした結果ファイルを選んでください。</p>}
+      {!data && runId && !fetchError && <p>読み込んでいます…</p>}
+      {data && <RunResult data={data} source={file.opened ? "ファイルから表示" : null} />}
     </Layout>
   );
 }

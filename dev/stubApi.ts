@@ -18,6 +18,10 @@ export function createStubHandler() {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.end(JSON.stringify(body));
     };
+    const sendText = (text: string) => {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.end(text);
+    };
     try {
       if (req.method === "POST" && path === "/api/runs") {
         const { config, message } = readConfig(await readBody(req));
@@ -36,7 +40,7 @@ export function createStubHandler() {
         case "GET config": return send(200, await api.getConfig(runId));
         case "GET map": return send(200, await api.getMap(runId));
         case "GET progress": return send(200, await api.getProgress(runId));
-        case "GET logs": return send(200, await api.getLogs(runId));
+        case "GET logs": return sendText(await api.getLogFile(runId));
         default: return send(404, { message: "このURLはありません。" });
       }
     } catch (e) {

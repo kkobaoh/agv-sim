@@ -1,6 +1,5 @@
 import { simulatorApi } from "../api";
-import type { SimulationLogs } from "../types/log";
-import type { LayoutFile, MapInfo } from "../types/map";
+import type { MapInfo } from "../types/map";
 import type { SimulationConfig, SimulationProgress } from "../types/simulation";
 
 const POLL_MS = 1000;
@@ -9,13 +8,13 @@ const POLL_MS = 1000;
 interface RunSetup {
   config: SimulationConfig;
   map: MapInfo;
-  layout: LayoutFile;
 }
 
-/** 画面に出すのに必要な、実行の情報すべて */
+/** 画面に出すのに必要な、実行の情報すべて。結果ファイルにも、これをそのまま入れる */
 export interface RunData extends RunSetup {
   progress: SimulationProgress;
-  logs: SimulationLogs;
+  /** .log の中身 */
+  logText: string;
 }
 
 interface Listener {
@@ -50,26 +49,15 @@ async function pollUntilFinished(runId: string, setup: RunSetup, signal: AbortSi
 
 /** 最初に1回だけ取る情報 */
 async function fetchSetup(runId: string): Promise<RunSetup> {
-  const [config, map, layout] = await Promise.all([
-    simulatorApi.getConfig(runId),
-    simulatorApi.getMap(runId),
-    fetchLayout(),
-  ]);
-  return { config, map, layout };
+  const [config, map] = await Promise.all([simulatorApi.getConfig(runId), simulatorApi.getMap(runId)]);
+  return { config, map };
 }
 
 /** 今の進捗とログ。進捗を先に取るので、完了と分かった後のログは必ず最後まで揃っている */
-async function fetchCurrent(runId: string): Promise<{ progress: SimulationProgress; logs: SimulationLogs }> {
+async function fetchCurrent(runId: string): Promise<{ progress: SimulationProgress; logText: string }> {
   const progress = await simulatorApi.getProgress(runId);
-  const logs = await simulatorApi.getLogs(runId);
-  return { progress, logs };
-}
-
-/** 地図の配置（layout.json）を読む */
-async function fetchLayout(): Promise<LayoutFile> {
-  const res = await fetch("./layout.json");
-  if (!res.ok) throw new Error("配置ファイル（layout.json）を読み込めません。");
-  return (await res.json()) as LayoutFile;
+  const logText = await simulatorApi.getLogFile(runId);
+  return { progress, logText };
 }
 
 /** 指定した時間だけ待つ */

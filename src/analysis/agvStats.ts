@@ -1,52 +1,38 @@
-import type { Activity, AgvStat, Timeline } from "../types/analysis";
-import type { GoalLog } from "../types/log";
-import type { PointDistance } from "../types/map";
+import type { Activity, AgvSegment, AgvStat, Pass, Timeline } from "../types/analysis";
+import type { MapInfo } from "../types/map";
+import { groupBy, sum } from "./collections";
 import { edgeKey, toDistanceMap } from "./edgeStats";
 
-/** すべて0秒の、行動ごとの時間 */
-const emptyActivity = (): Record<Activity, number> => ({
-  loadedRun: 0, emptyRun: 0, turning: 0, transferring: 0, waitingPermit: 0, charging: 0, congested: 0, idle: 0,
-});
+const ACTIVITIES: Activity[] = [
+  "loadedRun", "emptyRun", "turning", "transferring", "waitingPermit", "charging", "congested", "idle",
+];
 
 /** AGVごとに、行動別の時間、走った距離、目的地の変更回数を集計する */
-export function agvStats(timeline: Timeline, goals: GoalLog[], distances: PointDistance[]): AgvStat[] {
-  const distanceMap = toDistanceMap(distances);
-  const stats = new Map<string, AgvStat>();
-  /** そのAGVの集計を返す。まだなければ作る */
-  const statOf = (agvId: string) => {
-    let stat = stats.get(agvId);
-    if (!stat) {
-      stat = { agvId, secByActivity: emptyActivity(), loadedDistanceMm: 0, emptyDistanceMm: 0, goalChanges: 0 };
-      stats.set(agvId, stat);
-    }
-    return stat;
-  };
-
-  for (const s of timeline.segments) statOf(s.agvId).secByActivity[s.activity] += s.endSec - s.startSec;
-  for (const p of timeline.passes) {
-    const distance = distanceMap.get(edgeKey(p.from, p.to)) ?? 0;
-    if (p.loaded) statOf(p.agvId).loadedDistanceMm += distance;
-    else statOf(p.agvId).emptyDistanceMm += distance;
-  }
-  for (const agvId of stats.keys()) {
-    statOf(agvId).goalChanges = countGoalChanges(goals.filter((g) => g.agvId === agvId), timeline);
-  }
-  return [...stats.values()];
+export function agvStats(timeline: Timeline, map: MapInfo): AgvStat[] {
+  const distances = toDistanceMap(map.edges);
+  const segmentsByAgv = groupBy(timeline.segments, (s) => s.agvId);
+  const passesByAgv = groupBy(timeline.passes, (p) => p.agvId);
+  const agvIds = new Set([...segmentsByAgv.keys(), ...passesByAgv.keys()]);
+  return [...agvIds].map((agvId) => {
+    const passes = passesByAgv.get(agvId) ?? [];
+    return {
+      agvId,
+      secByActivity: secByActivity(segmentsByAgv.get(agvId) ?? []),
+      loadedDistanceMm: distanceMm(passes.filter((p) => p.loaded), distances),
+      emptyDistanceMm: distanceMm(passes.filter((p) => !p.loaded), distances),
+      goalChanges: timeline.goalChanges.filter((c) => c.agvId === agvId).length,
+    };
+  });
 }
 
-/** 目的地に着く前に、別の目的地へ変わった回数 */
-function countGoalChanges(goals: GoalLog[], timeline: Timeline): number {
-  let count = 0;
-  for (let i = 1; i < goals.length; i++) {
-    const prev = goals[i - 1]!;
-    const next = goals[i]!;
-    if (prev.goalPointId === null || next.goalPointId === null || prev.goalPointId === next.goalPointId) continue;
-    const reached = timeline.segments.some(
-      (s) =>
-        s.agvId === next.agvId && s.fromPointId === prev.goalPointId &&
-        s.endSec > prev.timeSec && s.startSec < next.timeSec,
-    );
-    if (!reached) count++;
-  }
-  return count;
+/** 行動ごとの、区間の長さの合計 */
+function secByActivity(segments: AgvSegment[]): Record<Activity, number> {
+  const secOf = (activity: Activity) =>
+    sum(segments.filter((s) => s.activity === activity).map((s) => s.endSec - s.startSec));
+  return Object.fromEntries(ACTIVITIES.map((activity) => [activity, secOf(activity)])) as Record<Activity, number>;
+}
+
+/** 通った通路の長さの合計。マップにない通路は0とする */
+function distanceMm(passes: Pass[], distances: Map<string, number>): number {
+  return sum(passes.map((p) => distances.get(edgeKey(p.from, p.to)) ?? 0));
 }

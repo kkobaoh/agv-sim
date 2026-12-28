@@ -1,6 +1,6 @@
 import { formatSec } from "../lib/format";
 import type { EdgeStat, PointStat } from "../types/analysis";
-import type { DrawEdge, DrawPoint } from "./geometry";
+import type { DrawEdge, PointPositions } from "./geometry";
 import { heatColor, NO_DATA_COLOR } from "./heatScale";
 import type { HeatEdge } from "./layers/EdgeHeatLayer";
 import type { StuckPoint } from "./layers/StuckPointLayer";
@@ -47,7 +47,7 @@ export function heatPlaces(edges: EdgeStat[], points: PointStat[], metric: Metri
 
 /** 値を示す場所を並べる。止まったままのポイントは、渋滞時間のときだけ入れる */
 function listPlaces(edges: EdgeStat[], points: PointStat[], metric: Metric): Place[] {
-  const edgePlaces = edges.map((e) => ({ key: e.key, name: `${e.a} – ${e.b}`, value: e[metric.id] }));
+  const edgePlaces = edges.map((e) => ({ key: e.key, name: `${e.pointA} – ${e.pointB}`, value: e[metric.id] }));
   if (metric.id !== "congestedSec") return edgePlaces;
   const pointPlaces = points.map((p) => ({
     key: pointKey(p),
@@ -78,7 +78,7 @@ export function colorPassages(passages: DrawEdge[], places: HeatPlace[]): HeatEd
 }
 
 /** 止まったままのAGVの印を、地図の上に置く。位置が決まらないポイントは出さない */
-export function locateStuckPoints(points: PointStat[], places: HeatPlace[], positions: Map<string, DrawPoint>): StuckPoint[] {
+export function locateStuckPoints(points: PointStat[], places: HeatPlace[], positions: PointPositions): StuckPoint[] {
   return points.flatMap((point) => {
     const place = places.find((p) => p.key === pointKey(point));
     const position = positions.get(point.pointId);

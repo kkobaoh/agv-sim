@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { simulatorApi } from "../api";
 import { createMockMap } from "../api/mock/mockMap";
 import { simulate } from "../api/mock/simulate";
+import { formatLogFile } from "../log/formatLogFile";
 import { DEFAULT_CONFIG } from "../pages/setup/validateConfig";
 import type { SimulationProgress } from "../types/simulation";
 import { useSimulationAnalysis } from "./useSimulationAnalysis";
@@ -13,15 +14,13 @@ const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("fetch", async () => new Response('{"lines":[]}'));
   vi.spyOn(simulatorApi, "getConfig").mockResolvedValue(DEFAULT_CONFIG);
   vi.spyOn(simulatorApi, "getMap").mockResolvedValue(createMockMap(1));
-  vi.spyOn(simulatorApi, "getLogs").mockResolvedValue(simulate({ ...DEFAULT_CONFIG, durationMin: 5 }));
+  vi.spyOn(simulatorApi, "getLogFile").mockResolvedValue(formatLogFile(simulate({ ...DEFAULT_CONFIG, durationMin: 5 }), 0));
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

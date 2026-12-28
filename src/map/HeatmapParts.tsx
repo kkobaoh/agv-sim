@@ -1,12 +1,12 @@
 import { HEAT_COLORS } from "./heatScale";
 import { METRICS, type HeatPlace, type Metric } from "./heatPlaces";
 
-/** 配置とAPIの食い違いの警告。なければ何も出さない */
-export function LayoutProblems({ problems }: { problems: string[] }) {
+/** マップの中の矛盾の警告。なければ何も出さない */
+export function MapProblems({ problems }: { problems: string[] }) {
   if (problems.length === 0) return null;
   return (
     <div role="alert" className="rounded bg-amber-50 p-3 text-sm text-amber-900">
-      ⚠ layout.json とAPIの情報が合っていません
+      ⚠ マップの情報に矛盾があります
       <ul className="mt-1 list-disc pl-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
     </div>
   );

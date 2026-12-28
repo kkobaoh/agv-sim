@@ -51,7 +51,7 @@ export function ProgressPage() {
               </button>
             </div>
           </Panel>
-          <KpiRow analysis={analysis} />
+          <KpiRow summary={analysis.summary} />
           <Panel title="AGV別の時間の内訳"><AgvActivityChart agvs={analysis.agvs} /></Panel>
         </>
       )}

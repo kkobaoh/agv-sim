@@ -1,99 +1,98 @@
 import { describe, expect, it } from "vitest";
-import { sampleLayout, sampleMap } from "../stories/sampleData";
-import type { LayoutFile, MapInfo } from "../types/map";
+import { sampleMap } from "../stories/sampleData";
+import type { Edge, MapInfo, PanelType } from "../types/map";
 import { buildLayout } from "./buildLayout";
-import { equipmentBody } from "./equipmentBody";
 import { edgeLines, pointPositions } from "./geometry";
 import { HEAT_COLORS, heatColor, NO_DATA_COLOR } from "./heatScale";
+import { loadPortBody } from "./loadPortBody";
 import { pointTiles, tileLines } from "./tiles";
 
-// A -3000- B
+// 1 -3000- 2
 // |        |
 // 2000    2000
 // |        |
-// C -3000- D
-const passage = (from: string, to: string, distanceMm: number) => ({ from, to, distanceMm });
+// 3 -3000- 4
+const LEFT = 270; // Bから見てAが左 = BはAの右
+const ABOVE = 0; // Bから見てAが上 = BはAの下
+const edge = (pointA: number, pointB: number, angleDeg: number, distanceMm: number): Edge =>
+  ({ pointA, pointB, angleDeg, distanceMm, direction: "both" });
+const point = (id: number, panelType: PanelType = "normal") => ({ id, panelType });
 const map: MapInfo = {
-  pointIds: ["A", "B", "C", "D"],
-  pointDistances: [passage("A", "B", 3000), passage("C", "D", 3000), passage("A", "C", 2000), passage("B", "D", 2000)],
-  equipments: [],
-};
-const file: LayoutFile = {
-  lines: [
-    { direction: "right", points: ["A", "B"] },
-    { direction: "right", points: ["C", "D"] },
-    { direction: "down", points: ["A", "C"] },
-    { direction: "down", points: ["B", "D"] },
-  ],
+  points: [point(1), point(2), point(3), point(4)],
+  edges: [edge(1, 2, LEFT, 3000), edge(3, 4, LEFT, 3000), edge(1, 3, ABOVE, 2000), edge(2, 4, ABOVE, 2000)],
+  loadPorts: [],
 };
 
 describe("buildLayout", () => {
-  it("向きと距離から、不揃いな間隔のまま位置を決める", () => {
-    const { layout, problems } = buildLayout(file, map);
+  it("角度と距離から、不揃いな間隔のまま位置を決める", () => {
+    const { layout, problems } = buildLayout(map);
     expect(Object.fromEntries(layout)).toEqual({
-      A: { x: 0, y: 0 }, B: { x: 3000, y: 0 }, C: { x: 0, y: 2000 }, D: { x: 3000, y: 2000 },
+      1: { x: 0, y: 0 }, 2: { x: 3000, y: 0 }, 3: { x: 0, y: 2000 }, 4: { x: 3000, y: 2000 },
     });
     expect(problems).toEqual([]);
   });
 
+  it("角度はBから見たAの向きで、北が0の時計回り", () => {
+    const place = (angleDeg: number) =>
+      buildLayout({ points: [point(1), point(2)], edges: [edge(1, 2, angleDeg, 1000)], loadPorts: [] }).layout.get(2);
+    expect(place(0)).toEqual({ x: 0, y: 1000 }); // Aが上なので、Bは下
+    expect(place(90)).toEqual({ x: -1000, y: 0 }); // Aが右なので、Bは左
+    expect(place(180)).toEqual({ x: 0, y: -1000 });
+    expect(place(315)).toEqual({ x: 707, y: 707 }); // 斜め
+  });
+
+  it("AとBを逆に書いても、角度を合わせれば同じ位置になる", () => {
+    const flipped = { ...map, edges: [map.edges[0]!, edge(4, 3, 90, 3000), ...map.edges.slice(2)] };
+    expect(buildLayout(flipped)).toEqual(buildLayout(map));
+  });
+
   it("一周して位置が合わなければ知らせる", () => {
-    const wrong = { ...map, pointDistances: [passage("A", "B", 9000), ...map.pointDistances.slice(1)] };
-    expect(buildLayout(file, wrong).problems).toEqual([expect.stringContaining("位置が合いません")]);
+    const wrong = { ...map, edges: [edge(1, 2, LEFT, 9000), ...map.edges.slice(1)] };
+    expect(buildLayout(wrong).problems).toEqual([expect.stringContaining("位置が合いません")]);
   });
 
-  it("書き忘れた通路と、位置が決まらないポイントを知らせる", () => {
-    expect(buildLayout({ lines: file.lines.slice(0, 1) }, map).problems).toEqual([
-      expect.stringContaining("C–D"), expect.stringContaining("A–C"), expect.stringContaining("B–D"),
-      "位置が決まらないポイント：C、D",
-    ]);
+  it("つながらないポイントと、一覧にない番号を知らせる", () => {
+    const wrong = { ...map, points: [point(1), point(2), point(3), point(5)] };
+    expect(buildLayout(wrong).problems).toEqual(["4：ポイントの一覧にありません", "位置が決まらないポイント：5"]);
   });
 
-  it("APIにない通路を知らせる", () => {
-    const extra: LayoutFile = { lines: [...file.lines, { direction: "right", points: ["A", "D"] }] };
-    expect(buildLayout(extra, map).problems).toEqual(["A–D：APIに距離がありません"]);
-  });
-
-  it("最初の通路が間違っていても、残りの位置は決める", () => {
-    const { layout, problems } = buildLayout({ lines: [{ direction: "right", points: ["A", "D"] }, ...file.lines] }, map);
-    expect(layout.size).toBe(4);
-    expect(problems).toEqual(["A–D：APIに距離がありません"]);
-    // 先頭のIDの書き間違い
-    const typo = buildLayout({ lines: [{ direction: "right", points: ["X", "B"] }, ...file.lines.slice(1)] }, map);
-    expect(typo.layout.size).toBe(4);
-  });
-
-  it("サンプルの layout.json はAPIの情報と合っている", () => {
-    expect(buildLayout(sampleLayout, sampleMap).problems).toEqual([]);
+  it("モックのマップに矛盾はない", () => {
+    expect(buildLayout(sampleMap).problems).toEqual([]);
   });
 });
 
-it("縮尺をそろえて通路とパネルの位置を計算する", () => {
-  const positions = pointPositions(buildLayout(file, map).layout, map.pointDistances);
-  const [ab] = edgeLines(map.pointDistances, positions);
-  expect(ab).toEqual({ key: "A|B", x1: 0, y1: 0, x2: 100, y2: 0 });
-  expect(positions.get("C")!.y).toBeCloseTo(66.7, 1);
+it("縮尺をそろえて通路の位置を計算する", () => {
+  const positions = pointPositions(buildLayout(map).layout, map.edges);
+  const [first] = edgeLines(map.edges, positions);
+  expect(first).toEqual({ key: "1|2", x1: 0, y1: 0, x2: 100, y2: 0 });
+  expect(positions.get(3)!.y).toBeCloseTo(66.7, 1);
 });
 
 describe("床のパネル", () => {
-  const positions = new Map([["A", { x: 0, y: 0 }], ["B", { x: 120, y: 0 }], ["C", { x: 0, y: 60 }], ["D", { x: 80, y: 60 }]]);
-  const tiles = pointTiles(positions, [passage("A", "B", 6000), passage("A", "C", 3000)]);
-  const tile = (id: string) => tiles.find((t) => t.id === id)!;
+  const positions = new Map([[1, { x: 0, y: 0 }], [2, { x: 120, y: 0 }], [3, { x: 0, y: 60 }], [4, { x: 80, y: 60 }]]);
+  const tileMap: MapInfo = {
+    points: [point(1), point(2, "transfer"), point(3, "standby"), point(4)],
+    edges: [edge(1, 2, LEFT, 6000), edge(1, 3, ABOVE, 3000)],
+    loadPorts: [{ id: "装置1", equipmentId: "装置1", type: "both", pointId: 2, transferHeightMm: 1000 }],
+  };
+  const tiles = pointTiles(tileMap, positions);
+  const tile = (id: number) => tiles.find((t) => t.id === id)!;
 
   it("隣との真ん中まで広げ、通路のない隣とも重ねない", () => {
-    expect(tile("A")).toMatchObject({ x: -50, y: -50, width: 110, height: 80 });
-    expect(tile("C")).toMatchObject({ x: -50, y: 30, width: 90, height: 80 }); // 通路のないDは80先
+    expect(tile(1)).toMatchObject({ x: -50, y: -50, width: 110, height: 80 });
+    expect(tile(3)).toMatchObject({ x: -50, y: 30, width: 90, height: 80 }); // 通路のない4は80先
   });
 
-  it("行き止まりは停止ライン、受け渡しは線なし、ほかは十字にする", () => {
-    expect(tileLines(tile("A"), false)).toHaveLength(2);
-    expect(tileLines(tile("C"), false)).toEqual([{ key: "C:stop", x1: -25, y1: 60, x2: 25, y2: 60 }]);
-    expect(tileLines(tile("C"), true)).toEqual([]);
+  it("通常は十字、待機は停止ライン、受け渡しは線なしにする", () => {
+    expect(tileLines(tile(1))).toHaveLength(2);
+    expect(tileLines(tile(2))).toEqual([]);
+    expect(tileLines(tile(3))).toEqual([{ key: "3:stop", x1: -25, y1: 60, x2: 25, y2: 60 }]);
   });
 
-  it("装置の枠は、ほかのポイントがない側へはみ出させる", () => {
-    const body = equipmentBody("装置1", tile("A")); // 右と下に通路がある
+  it("ロードポートの枠は、ほかのポイントがない側へはみ出させる", () => {
+    const body = loadPortBody("装置1", tile(1)); // 右と下に通路がある
     expect(body.labelSide).toBe("top");
-    expect(body.y).toBeLessThan(tile("A").y);
+    expect(body.y).toBeLessThan(tile(1).y);
   });
 });
 

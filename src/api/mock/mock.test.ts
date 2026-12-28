@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeLogs } from "../../analysis/analyzeLogs";
 import { buildTimeline } from "../../analysis/buildTimeline";
+import { entriesOf } from "../../log/entriesOf";
+import { parseLogFile } from "../../log/parseLogFile";
 import { DEFAULT_CONFIG } from "../../pages/setup/validateConfig";
 import { createMockMap } from "./mockMap";
 import { mockSimulatorApi as api } from "./mockSimulatorApi";
@@ -25,10 +27,11 @@ describe("simulate", () => {
   });
 });
 
-it("装置がワークを渡した・受け取った数は、AGVの状態から数えた受け渡しと一致する", () => {
+it("装置の知らせは、すべてAGVの受け渡しと対応する", () => {
   const logs = simulate(DEFAULT_CONFIG);
-  const count = (type: string) => logs.equipmentEvents.filter((e) => e.type === type).length;
-  const { transfers } = buildTimeline(logs);
+  const count = (type: string) => entriesOf(logs.entries, "equipment").filter((e) => e.type === type).length;
+  const { transfers, failedTransfers } = buildTimeline(logs, createMockMap(DEFAULT_CONFIG.equipmentCount).loadPorts);
+  expect(failedTransfers).toEqual([]);
   expect(count("workHandedOver")).toBe(transfers.filter((t) => t.kind === "pickup").length);
   expect(count("workReceived")).toBe(transfers.filter((t) => t.kind === "dropoff").length);
   expect(count("workReceived")).toBeGreaterThan(0);
@@ -45,7 +48,9 @@ describe("mockSimulatorApi", () => {
     const { runId } = await api.start(DEFAULT_CONFIG);
     vi.setSystemTime(10_000);
     expect(await api.getProgress(runId)).toEqual({ state: "running", elapsedSec: 1800, durationSec: 3600 });
-    expect((await api.getLogs(runId)).moves.every((l) => l.timeSec <= 1800)).toBe(true);
+    const { endSec, entries } = parseLogFile(await api.getLogFile(runId), 0);
+    expect(entries.length).toBeGreaterThan(0);
+    expect(endSec).toBeLessThanOrEqual(1800);
     vi.setSystemTime(20_000);
     expect((await api.getProgress(runId)).state).toBe("completed");
   });
