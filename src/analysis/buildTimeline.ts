@@ -9,7 +9,7 @@ type AgvLog = ArrivalLog | RotationLog | GoalLog | StatusLog;
  * AGVはワークを持たない状態から始まるものとする。
  */
 export function buildTimeline(logs: SimulationLogs): Timeline {
-  const timeline: Timeline = { endSec: logs.endSec, segments: [], passes: [], transfers: [] };
+  const timeline: Timeline = { endSec: logs.endSec, segments: [], passes: [], stuckStops: [], transfers: [] };
   // 同じ時刻のログは、この並び順（到達 → 回転 → 目的地 → 状態）で処理する
   const all: AgvLog[] = [...logs.arrivals, ...logs.rotations, ...logs.goals, ...logs.statuses];
   all.sort((a, b) => a.timeSec - b.timeSec);
@@ -36,7 +36,15 @@ function trackAgv(agvId: string, logs: AgvLog[], out: Timeline): void {
     }
     since = until;
   };
-  const closeLeg = () => {
+  /** nextPoint = 着いたポイント。null はログの終わり */
+  const closeLeg = (nextPoint: string | null, arriveSec: number) => {
+    const congestedSec = secondsOf(leg, ["congested"]);
+    if (point !== null && nextPoint !== null && nextPoint !== point) {
+      const travelSec = congestedSec + secondsOf(leg, ["loadedRun", "emptyRun"]);
+      out.passes.push({ agvId, from: point, to: nextPoint, arriveSec, travelSec, congestedSec, loaded });
+    } else if (point !== null && congestedSec > 0) {
+      out.stuckStops.push({ agvId, pointId: point, congestedSec });
+    }
     out.segments.push(...leg);
     leg = [];
   };
@@ -46,12 +54,7 @@ function trackAgv(agvId: string, logs: AgvLog[], out: Timeline): void {
     closeSegment(timeSec);
 
     if ("pointId" in log) {
-      if (point !== null && point !== log.pointId) {
-        const congestedSec = secondsOf(leg, ["congested"]);
-        const travelSec = congestedSec + secondsOf(leg, ["loadedRun", "emptyRun"]);
-        out.passes.push({ agvId, from: point, to: log.pointId, arriveSec: timeSec, travelSec, congestedSec, loaded });
-      }
-      closeLeg();
+      closeLeg(log.pointId, timeSec);
       point = log.pointId;
     } else if ("goalPointId" in log) {
       goal = log.goalPointId;
@@ -70,7 +73,7 @@ function trackAgv(agvId: string, logs: AgvLog[], out: Timeline): void {
     }
   }
   closeSegment(out.endSec);
-  closeLeg();
+  closeLeg(null, out.endSec);
 }
 
 const secondsOf = (segments: AgvSegment[], activities: Activity[]) =>

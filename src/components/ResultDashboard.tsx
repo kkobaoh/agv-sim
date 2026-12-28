@@ -30,7 +30,7 @@ export function ResultDashboard({ analysis, map, layout }: Props) {
         <Panel title="AGV別の時間の内訳"><AgvActivityChart agvs={analysis.agvs} /></Panel>
         <Panel title="完了件数の推移"><ThroughputChart transports={analysis.transports} endSec={analysis.endSec} /></Panel>
       </div>
-      <Panel title="通路のヒートマップ"><FactoryHeatmap map={map} layout={layout} edges={analysis.edges} /></Panel>
+      <Panel title="通路のヒートマップ"><FactoryHeatmap map={map} layout={layout} edges={analysis.edges} points={analysis.points} /></Panel>
       <Panel title="装置の待ち時間"><EquipmentTable equipments={analysis.equipments} /></Panel>
       <Panel title="搬送履歴"><TransportTable transports={analysis.transports} /></Panel>
     </>

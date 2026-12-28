@@ -31,6 +31,13 @@ export interface Pass {
   loaded: boolean;
 }
 
+/** 次のポイントに着かないまま残った渋滞。どの通路へ進むはずだったかはログからわからない */
+export interface StuckStop {
+  agvId: string;
+  pointId: string;
+  congestedSec: number;
+}
+
 /** 完了した受け渡し1回分。kindはAGVから見た向き */
 export interface Transfer {
   agvId: string;
@@ -44,6 +51,7 @@ export interface Timeline {
   endSec: number;
   segments: AgvSegment[];
   passes: Pass[];
+  stuckStops: StuckStop[];
   transfers: Transfer[];
 }
 
@@ -54,6 +62,13 @@ export interface EdgeStat {
   passCount: number;
   congestedSec: number;
   delaySec: number;
+}
+
+/** ポイントに止まったままのAGVの渋滞 */
+export interface PointStat {
+  pointId: string;
+  congestedSec: number;
+  agvIds: string[];
 }
 
 export interface AgvStat {
@@ -87,6 +102,7 @@ export interface Transport {
 export interface Analysis {
   endSec: number;
   edges: EdgeStat[];
+  points: PointStat[];
   agvs: AgvStat[];
   equipments: EquipmentStat[];
   transports: Transport[];

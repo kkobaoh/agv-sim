@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatSec } from "../lib/format";
-import type { EdgeStat } from "../types/analysis";
+import type { EdgeStat, PointStat } from "../types/analysis";
 import type { LayoutFile, MapInfo } from "../types/map";
 import { buildLayout } from "./buildLayout";
 import { edgeLines, equipmentRect, panelRect, pointPositions, viewBoxOf } from "./geometry";
@@ -10,6 +10,7 @@ import { EquipmentLayer } from "./layers/EquipmentLayer";
 import { LabelLayer } from "./layers/LabelLayer";
 import { LineLayer } from "./layers/LineLayer";
 import { PanelLayer } from "./layers/PanelLayer";
+import { StuckPointLayer } from "./layers/StuckPointLayer";
 import { TransferPointLayer } from "./layers/TransferPointLayer";
 import { MapStage } from "./MapStage";
 
@@ -24,10 +25,11 @@ interface Props {
   map: MapInfo;
   layout: LayoutFile;
   edges: EdgeStat[];
+  points: PointStat[];
 }
 
 /** 位置と色を計算し、各レイヤーへ渡す唯一の場所 */
-export function FactoryHeatmap({ map, layout, edges }: Props) {
+export function FactoryHeatmap({ map, layout, edges, points }: Props) {
   const [metricId, setMetricId] = useState<Metric>("congestedSec");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const metric = METRICS.find((m) => m.id === metricId)!;
@@ -52,16 +54,30 @@ export function FactoryHeatmap({ map, layout, edges }: Props) {
     };
   }, [map, layout]);
 
-  const max = Math.max(0, ...edges.map((e) => e[metricId]));
-  const statByKey = useMemo(() => new Map(edges.map((e) => [e.key, e])), [edges]);
-  const describe = (e: EdgeStat) => `${e.a} – ${e.b}：${metric.format(e[metricId])}`;
+  // 通路と、止まったままのポイント（渋滞時間のときだけ）を、同じ濃淡と順位で比べる
+  const places = [
+    ...edges.map((e) => ({ key: e.key, name: `${e.a} – ${e.b}`, value: e[metricId] })),
+    ...(metricId === "congestedSec" ? points : []).map((p) => ({
+      key: `point:${p.pointId}`, name: `${p.pointId} で停止したまま（${p.agvIds.join("、")}）`, value: p.congestedSec,
+    })),
+  ];
+  type Place = (typeof places)[number];
+  const max = Math.max(0, ...places.map((p) => p.value));
+  const placeByKey = new Map(places.map((p) => [p.key, p]));
+  const describe = (p: Place) => `${p.name}：${metric.format(p.value)}`;
   const heatEdges = geometry.lines.map((line) => {
-    const stat = statByKey.get(line.key);
-    return { ...line, color: heatColor(stat?.[metricId] ?? 0, max), label: stat ? describe(stat) : line.key };
+    const place = placeByKey.get(line.key);
+    return { ...line, color: heatColor(place?.value ?? 0, max), label: place ? describe(place) : line.key };
+  });
+  const stuckPoints = geometry.points.flatMap(({ id, x, y }) => {
+    const place = placeByKey.get(`point:${id}`);
+    return place
+      ? [{ key: place.key, x, y, color: heatColor(place.value, max), label: describe(place), value: metric.format(place.value) }]
+      : [];
   });
 
-  const selected = selectedKey ? statByKey.get(selectedKey) : undefined;
-  const ranking = [...edges].filter((e) => e[metricId] > 0).sort((a, b) => b[metricId] - a[metricId]).slice(0, 5);
+  const selected = selectedKey ? placeByKey.get(selectedKey) : undefined;
+  const ranking = places.filter((p) => p.value > 0).sort((a, b) => b.value - a.value).slice(0, 5);
 
   return (
     <div className="space-y-3">
@@ -84,7 +100,7 @@ export function FactoryHeatmap({ map, layout, edges }: Props) {
         ))}
       </div>
       <p className="text-sm text-slate-600" aria-live="polite">
-        {selected ? <strong className="text-slate-900">{describe(selected)}</strong> : "通路を選ぶと値を表示します"}
+        {selected ? <strong className="text-slate-900">{describe(selected)}</strong> : "通路や印を選ぶと値を表示します"}
       </p>
       <MapStage viewBox={geometry.viewBox} label={`通路ごとの${metric.label}`}>
         <EquipmentLayer bodies={geometry.bodies} />
@@ -93,23 +109,32 @@ export function FactoryHeatmap({ map, layout, edges }: Props) {
         <LineLayer lines={geometry.lines} />
         <TransferPointLayer points={geometry.transferPoints} />
         <LabelLayer points={geometry.points} />
+        <StuckPointLayer points={stuckPoints} selectedKey={selectedKey} onSelect={setSelectedKey} />
       </MapStage>
-      <div className="flex items-center gap-2 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
         <span className="flex h-3 w-5 items-center bg-zinc-900"><span className="h-0.5 w-full bg-white" /></span>なし
         <span className="ml-3">少</span>
         <span className="flex">
           {HEAT_COLORS.map((c) => <span key={c} className="h-3 w-5" style={{ background: c }} />)}
         </span>
         {metric.format(max)}
+        {stuckPoints.length > 0 && (
+          <span className="ml-3 flex items-center gap-1.5">
+            <span className="flex size-4 items-center justify-center rounded-full" style={{ background: HEAT_COLORS[3] }}>
+              <span className="size-1.5 bg-white" />
+            </span>
+            次のポイントに着いていないAGV（停止した時間）
+          </span>
+        )}
       </div>
       {ranking.length > 0 && (
         <table className="w-full max-w-sm text-sm">
           <caption className="pb-1 text-left font-medium">{metric.label}の上位</caption>
           <tbody>
-            {ranking.map((e) => (
-              <tr key={e.key} className="border-t border-slate-200">
-                <td className="py-1.5">{e.a} – {e.b}</td>
-                <td className="py-1.5 text-right tabular-nums">{metric.format(e[metricId])}</td>
+            {ranking.map((p) => (
+              <tr key={p.key} className="border-t border-slate-200">
+                <td className="py-1.5">{p.name}</td>
+                <td className="py-1.5 text-right tabular-nums">{metric.format(p.value)}</td>
               </tr>
             ))}
           </tbody>

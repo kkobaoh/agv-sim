@@ -108,6 +108,26 @@ describe("旋回", () => {
   });
 });
 
+describe("止まったままのAGV", () => {
+  it("次のポイントに着いていない渋滞は、止まっているポイントに付く", () => {
+    // Bに30秒で到達し、35秒に停止したまま終わる
+    const stuck: SimulationLogs = {
+      ...logs,
+      arrivals: logs.arrivals.slice(0, 2),
+      statuses: [...logs.statuses.slice(0, 4), status(35, "stopped")],
+      goals: logs.goals.slice(0, 2),
+    };
+    const a = analyzeLogs(stuck, map, config);
+    expect(a.points).toEqual([{ pointId: "B", congestedSec: 65, agvIds: ["1"] }]);
+    // 通路とポイントの合計が、AGVの内訳の渋滞と一致する
+    expect(a.edges[0]!.congestedSec + 65).toBe(a.agvs[0]!.secByActivity.congested);
+  });
+
+  it("目的地で許可を待っているだけなら出さない", () => {
+    expect(analyzeLogs(logs, map, config).points).toEqual([]);
+  });
+});
+
 describe("analyzeLogs", () => {
   const a = analyzeLogs(logs, map, config);
 

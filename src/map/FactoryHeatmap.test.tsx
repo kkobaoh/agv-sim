@@ -14,6 +14,16 @@ it("指標を切り替えられる", () => {
   expect(screen.getByRole("img", { name: "通路ごとの通過回数" })).toBeTruthy();
 });
 
+it("止まったままのAGVは、渋滞時間のときだけポイントに出す", () => {
+  render(<Stories.止まったままのAGVあり />);
+  expect(screen.getByRole("cell", { name: "304 で停止したまま（AGV3）" })).toBeTruthy();
+  const label = "304 で停止したまま（AGV3）：21分0秒";
+  fireEvent.click(screen.getByText(label)); // 印を押すと、値を表示する
+  expect(screen.getAllByText(label).some((e) => e.tagName === "STRONG")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "通過回数" }));
+  expect(screen.queryByText(/停止したまま/)).toBeNull();
+});
+
 it("配置にない通路を警告する", () => {
   render(<Stories.通路の書き忘れあり />);
   expect(screen.getByRole("alert").textContent).toContain("104–105");

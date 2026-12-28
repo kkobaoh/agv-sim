@@ -6,6 +6,7 @@ import { agvStats } from "./agvStats";
 import { buildTimeline } from "./buildTimeline";
 import { edgeStats } from "./edgeStats";
 import { equipmentStats } from "./equipmentStats";
+import { pointStats } from "./pointStats";
 import { toTransports } from "./transports";
 
 /** 解析の入口。画面はこの関数の結果だけを使う */
@@ -16,6 +17,7 @@ export function analyzeLogs(logs: SimulationLogs, map: MapInfo, config: Simulati
   return {
     endSec: logs.endSec,
     edges: edge.edges,
+    points: pointStats(timeline.stuckStops),
     agvs: agvStats(timeline, logs.goals, map.pointDistances),
     equipments: equipment.equipments,
     transports: toTransports(timeline.transfers),
