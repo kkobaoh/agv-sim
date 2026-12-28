@@ -16,6 +16,9 @@ describe("simulate", () => {
         const config = { ...DEFAULT_CONFIG, agvCount, equipmentCount, durationMin: 120 };
         const a = analyzeLogs(simulate(config), createMockMap(equipmentCount), config);
         expect(a.warnings).toEqual([]);
+        const total = (items: number[]) => items.reduce((x, y) => x + y, 0);
+        expect(total([...a.edges, ...a.points].map((p) => p.congestedSec)))
+          .toBe(total(a.agvs.map((agv) => agv.secByActivity.congested)));
         expect(a.transports.at(-1)!.droppedOffSec).toBeGreaterThan(config.durationMin * 60 - 900);
       }
   });
