@@ -73,7 +73,11 @@ describe("buildTimeline", () => {
 
   it("渋滞は次に着いたポイントまでの通路に付く", () => {
     const congested = timeline.segments.filter((s) => s.activity === "congested");
-    expect(congested).toMatchObject([{ fromPointId: "A", toPointId: "B", startSec: 20, endSec: 25 }]);
+    expect(congested).toMatchObject([{ fromPointId: "A", startSec: 20, endSec: 25 }]);
+    expect(timeline.passes).toMatchObject([
+      { from: "A", to: "B", congestedSec: 5 },
+      { from: "B", to: "C", congestedSec: 0 },
+    ]);
   });
 
   it("受け渡しのたびにワークの有無が入れ替わる", () => {
@@ -88,7 +92,7 @@ describe("旋回", () => {
 
   it("到達から回転完了までを旋回にする", () => {
     const turning = buildTimeline(turned).segments.filter((s) => s.activity === "turning");
-    expect(turning).toMatchObject([{ fromPointId: "B", toPointId: "C", startSec: 30, endSec: 34, loaded: true }]);
+    expect(turning).toMatchObject([{ fromPointId: "B", startSec: 30, endSec: 34, loaded: true }]);
   });
 
   it("旋回の時間は遅れに入れない", () => {
@@ -99,7 +103,7 @@ describe("旋回", () => {
 
   it("回転前に止まっていた時間は、渋滞のまま残す", () => {
     const timeline = buildTimeline({ ...logs, rotations: [{ timeSec: 27, agvId: "1" }] });
-    const activities = timeline.segments.filter((s) => s.toPointId === "B").map((s) => s.activity);
+    const activities = timeline.segments.filter((s) => s.fromPointId === "A").map((s) => s.activity);
     expect(activities).toEqual(["transferring", "turning", "congested", "turning", "loadedRun"]);
   });
 });

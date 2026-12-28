@@ -1,5 +1,3 @@
-import type { AgvStatus } from "./log";
-
 export type Activity =
   | "loadedRun"
   | "emptyRun"
@@ -15,10 +13,8 @@ export interface AgvSegment {
   agvId: string;
   startSec: number;
   endSec: number;
+  /** 直近に着いたポイント */
   fromPointId: string;
-  toPointId: string | null;
-  goalPointId: string | null;
-  status: AgvStatus;
   activity: Activity;
   loaded: boolean;
 }
