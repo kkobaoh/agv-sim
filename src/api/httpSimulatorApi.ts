@@ -34,7 +34,10 @@ export function createHttpSimulatorApi(base: string): SimulatorApi {
     getConfig: (runId) => get(runId, "config"),
     getMap: (runId) => get(runId, "map"),
     getProgress: (runId) => get(runId, "progress"),
-    getLogs: (runId) => get(runId, "logs"),
+    async getLogFile(runId) {
+      const res = await request(`${runPath(runId)}/logs`);
+      return res.text();
+    },
   };
 }
 

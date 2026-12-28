@@ -1,5 +1,6 @@
 import type { SimulationLogs } from "../../types/log";
 import type { SimulationConfig } from "../../types/simulation";
+import { formatLogFile } from "../../log/formatLogFile";
 import type { SimulatorApi } from "../simulatorApi";
 import { createMockMap } from "./mockMap";
 import { simulate } from "./simulate";
@@ -67,21 +68,11 @@ export function createMockSimulatorApi(store: RunStore): SimulatorApi {
       const state = elapsedSec >= durationSec ? "completed" : run.cancelledAt !== null ? "cancelled" : "running";
       return { state, elapsedSec, durationSec };
     },
-    async getLogs(runId) {
+    async getLogFile(runId) {
       const run = load(runId);
-      const all = cache.get(runId) ?? simulate(run.config);
-      cache.set(runId, all);
-      const endSec = elapsedOf(run);
-      /** ここまでに出たログだけにする */
-      const until = <T extends { timeSec: number }>(items: T[]) => items.filter((l) => l.timeSec <= endSec);
-      return {
-        endSec,
-        goals: until(all.goals),
-        moves: until(all.moves),
-        rotations: until(all.rotations),
-        statuses: until(all.statuses),
-        equipmentEvents: until(all.equipmentEvents),
-      };
+      const logs = cache.get(runId) ?? simulate(run.config);
+      cache.set(runId, logs);
+      return formatLogFile({ ...logs, endSec: elapsedOf(run) }, run.startedAt);
     },
   };
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeLogs } from "../../analysis/analyzeLogs";
 import { buildTimeline } from "../../analysis/buildTimeline";
+import { parseLogFile } from "../../log/parseLogFile";
 import { DEFAULT_CONFIG } from "../../pages/setup/validateConfig";
 import { createMockMap } from "./mockMap";
 import { mockSimulatorApi as api } from "./mockSimulatorApi";
@@ -46,7 +47,9 @@ describe("mockSimulatorApi", () => {
     const { runId } = await api.start(DEFAULT_CONFIG);
     vi.setSystemTime(10_000);
     expect(await api.getProgress(runId)).toEqual({ state: "running", elapsedSec: 1800, durationSec: 3600 });
-    expect((await api.getLogs(runId)).moves.every((l) => l.timeSec <= 1800)).toBe(true);
+    const { endSec, moves } = parseLogFile(await api.getLogFile(runId), 0);
+    expect(moves.length).toBeGreaterThan(0);
+    expect(endSec).toBeLessThanOrEqual(1800);
     vi.setSystemTime(20_000);
     expect((await api.getProgress(runId)).state).toBe("completed");
   });

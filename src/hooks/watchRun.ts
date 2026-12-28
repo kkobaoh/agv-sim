@@ -1,4 +1,5 @@
 import { simulatorApi } from "../api";
+import { parseLogFile } from "../log/parseLogFile";
 import type { SimulationLogs } from "../types/log";
 import type { LayoutFile, MapInfo } from "../types/map";
 import type { SimulationConfig, SimulationProgress } from "../types/simulation";
@@ -61,8 +62,8 @@ async function fetchSetup(runId: string): Promise<RunSetup> {
 /** 今の進捗とログ。進捗を先に取るので、完了と分かった後のログは必ず最後まで揃っている */
 async function fetchCurrent(runId: string): Promise<{ progress: SimulationProgress; logs: SimulationLogs }> {
   const progress = await simulatorApi.getProgress(runId);
-  const logs = await simulatorApi.getLogs(runId);
-  return { progress, logs };
+  const text = await simulatorApi.getLogFile(runId);
+  return { progress, logs: parseLogFile(text, progress.elapsedSec) };
 }
 
 /** 地図の配置（layout.json）を読む */

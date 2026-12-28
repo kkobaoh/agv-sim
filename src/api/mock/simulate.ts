@@ -31,7 +31,7 @@ const TURN_SEC_PER_90 = 4;
 export function simulate(config: SimulationConfig): SimulationLogs {
   const endSec = config.durationMin * 60;
   const map = createMockMap(config.equipmentCount);
-  const logs: SimulationLogs = { endSec, goals: [], moves: [], rotations: [], statuses: [], equipmentEvents: [] };
+  const logs: SimulationLogs = { endSec, goals: [], moves: [], rotations: [], statuses: [], equipmentEvents: [], warnings: [] };
   const random = createRandom(42);
   const routes = createRouter();
   const equipmentAt = new Map(map.equipments.map((e) => [e.pointId, e]));

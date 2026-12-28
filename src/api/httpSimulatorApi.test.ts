@@ -26,9 +26,8 @@ describe("HTTPのAPI", () => {
     expect(await api.getMap(runId)).toEqual(createMockMap(DEFAULT_CONFIG.equipmentCount));
     expect(await api.getProgress(runId)).toMatchObject({ state: "running", durationSec: 3600 });
     await api.cancel(runId);
-    const { state, elapsedSec } = await api.getProgress(runId);
-    expect(state).toBe("cancelled");
-    expect((await api.getLogs(runId)).endSec).toBe(elapsedSec);
+    expect((await api.getProgress(runId)).state).toBe("cancelled");
+    expect(await api.getLogFile(runId)).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} MOVE AGV1 501\n/);
   });
 
   it("サーバーが返したわけを、そのまま知らせる", async () => {

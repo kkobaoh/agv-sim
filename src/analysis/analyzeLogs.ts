@@ -22,6 +22,6 @@ export function analyzeLogs(logs: SimulationLogs, map: MapInfo, config: Simulati
     equipments: equipment.equipments,
     transports: toTransports(timeline.transfers),
     openRequests: equipment.openRequests,
-    warnings: [...timeline.warnings, ...edge.warnings, ...equipment.warnings],
+    warnings: [...logs.warnings, ...timeline.warnings, ...edge.warnings, ...equipment.warnings],
   };
 }

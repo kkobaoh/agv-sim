@@ -48,6 +48,7 @@ const logs: SimulationLogs = {
     { timeSec: 40, equipmentId: "EQ-C", type: "receiveReady" },
     { timeSec: 80, equipmentId: "EQ-C", type: "workReceived" },
   ],
+  warnings: [],
 };
 
 describe("classifyActivity", () => {

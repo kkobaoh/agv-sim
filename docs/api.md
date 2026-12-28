@@ -4,7 +4,7 @@
 変えたときは `src/api/httpSimulatorApi.ts` と `src/types/` を合わせます。
 
 - URLの先頭は `.env.api` の `VITE_API_BASE`（既定は画面と同じ場所の `./api`）。別のサーバーに置くなら、CORSの許可が要ります。
-- 本文はJSON（UTF-8）。項目名はcamelCase。
+- 本文はJSON（UTF-8）。項目名はcamelCase。ログだけはテキストです。
 - 時刻と時間は、シミュレーションの開始を0とした **秒**（小数可）。長さは **mm**。
 - 認証はまだ決めていません。
 
@@ -15,7 +15,7 @@
 | `GET /runs/{runId}/config` | 開始したときの設定 | 200 |
 | `GET /runs/{runId}/map` | マップ | 200 |
 | `GET /runs/{runId}/progress` | 進捗 | 200 |
-| `GET /runs/{runId}/logs` | 今までのログ | 200 |
+| `GET /runs/{runId}/logs` | 今までのログ（`.log` の中身） | 200 |
 
 失敗したときは、4xxか5xxと次の本文を返します。`message` は画面にそのまま出ます（開始と中止の失敗だけは、画面の決まった文を出します）。
 
@@ -74,41 +74,40 @@
 
 ## ログ（`GET logs`）
 
-`endSec` までのログを、毎回 **最初からすべて** 返します。AGV 1台が 101 から 102 へ走った例です。
+`.log` ファイルの中身を、テキスト（`text/plain`、UTF-8）で返します。毎回 **最初の行からすべて** 返します。
+**行の書式は仮のもの** です。変えたら `src/log/parseLogFile.ts` を合わせます。
 
-```json
-{
-  "endSec": 30,
-  "goals": [{ "timeSec": 0, "agvId": "AGV1", "goalPointId": "102" }],
-  "moves": [
-    { "timeSec": 0, "agvId": "AGV1", "pointId": "101" },
-    { "timeSec": 12, "agvId": "AGV1", "pointId": "102" }
-  ],
-  "rotations": [{ "timeSec": 4, "agvId": "AGV1" }],
-  "statuses": [
-    { "timeSec": 0, "agvId": "AGV1", "status": "moving" },
-    { "timeSec": 12, "agvId": "AGV1", "status": "stopped" },
-    { "timeSec": 15, "agvId": "AGV1", "status": "transferring" },
-    { "timeSec": 28, "agvId": "AGV1", "status": "stopped" }
-  ],
-  "equipmentEvents": [
-    { "timeSec": 0, "equipmentId": "装置1", "type": "unloadReady" },
-    { "timeSec": 28, "equipmentId": "装置1", "type": "workHandedOver" }
-  ]
-}
+1行に1件、「日時 種類 ID 値」を空白で区切って、時刻の順に書きます。AGV 1台が 101 から 102 へ走った例です。
+
+```
+2026-12-28 09:00:00.000 MOVE AGV1 101
+2026-12-28 09:00:00.000 GOAL AGV1 102
+2026-12-28 09:00:00.000 STATUS AGV1 moving
+2026-12-28 09:00:00.000 EQUIPMENT 装置1 unloadReady
+2026-12-28 09:00:04.000 ROTATE AGV1
+2026-12-28 09:00:12.000 MOVE AGV1 102
+2026-12-28 09:00:12.000 STATUS AGV1 stopped
+2026-12-28 09:00:15.000 STATUS AGV1 transferring
+2026-12-28 09:00:28.000 EQUIPMENT 装置1 workHandedOver
+2026-12-28 09:00:28.000 STATUS AGV1 stopped
 ```
 
-| 種類 | いつ出すか |
-|---|---|
-| `goals` | 目的地が変わったとき。`null` は目的地なし |
-| `moves` | 移動して、ポイントに着いたとき（通過も含む）。`pointId` は着いたポイント。**開始時の位置も、`timeSec` 0 で出す** |
-| `rotations` | その場での回転が **終わった** とき |
-| `statuses` | 状態が変わったとき。`moving`（動作中。回転も含む）、`stopped`（停止中）、`charging`（充電中）、`transferring`（受け渡し中） |
-| `equipmentEvents` | 装置から知らせが出たとき（下の表） |
+- **日時**：シミュレーションの中の時刻。ミリ秒は省けます。**最初の行の日時を開始（0秒）とし**、そこからの差を経過時間にします。
+- **ID**：空白を入れられません。
+- 読めない行は飛ばし、その数を結果の画面で警告します。
+- 終わりの時刻は、進捗の `elapsedSec` と、最後の行のうち遅いほうです。全台が止まったまま終わると最後の行が早くなるので、`elapsedSec` で補います。
 
-`equipmentEvents` の `type`。向きは装置から見たものです。
+| 種類 | 値 | いつ出すか |
+|---|---|---|
+| `GOAL` | 目的地のポイント。なければ `-` | 目的地が変わったとき |
+| `MOVE` | 着いたポイント | 移動して、ポイントに着いたとき（通過も含む）。**開始時の位置も、開始の時刻で出す** |
+| `ROTATE` | なし | その場での回転が **終わった** とき |
+| `STATUS` | `moving`（動作中。回転も含む）、`stopped`（停止中）、`charging`（充電中）、`transferring`（受け渡し中） | 状態が変わったとき |
+| `EQUIPMENT` | 下の表 | 装置から知らせが出たとき。IDは装置 |
 
-| `type` | いつ出すか | 画面での使い道 |
+`EQUIPMENT` の値。向きは装置から見たものです。
+
+| 値 | いつ出すか | 画面での使い道 |
 |---|---|---|
 | `receiveReady` | 次のワークを投入できるようになった | 受け取り待ちの始まり |
 | `unloadReady` | 加工が終わり、ワークを取り出せるようになった | 払い出し待ちの始まり |
@@ -117,7 +116,7 @@
 
 守ってほしいこと（崩れると、集計を誤ります）：
 
-- 通ったポイントの `moves` を抜かさない。抜けると、隣り合わない移動として警告になり、通路の集計に入りません。
+- 通ったポイントの `MOVE` を抜かさない。抜けると、隣り合わない移動として警告になり、通路の集計に入りません。
 - どのAGVも、ワークを持たずに始まる。
 - 受け渡しができたら、`workReceived` か `workHandedOver` を、AGVが `transferring` に **なったあと、終わるまで** の時刻で出す（終わりと同じ時刻でもよい）。棚も同じです。この知らせがないまま `transferring` が終わると、失敗とみなして警告し、受け渡しの回数と搬送件数に入れません。
-- 渋滞で待つときは、目的地を残したまま `stopped` にする。目的地が `null` の停止は「待機」と数えます。
+- 渋滞で待つときは、目的地を残したまま `stopped` にする。目的地のない停止は「待機」と数えます。

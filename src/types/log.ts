@@ -48,4 +48,6 @@ export interface SimulationLogs {
   rotations: RotationLog[];
   statuses: StatusLog[];
   equipmentEvents: EquipmentEvent[];
+  /** ログを読むときに見つけた問題 */
+  warnings: string[];
 }

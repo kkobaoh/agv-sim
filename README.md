@@ -15,6 +15,7 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 
 ## 構成
 
+- `src/log/` `.log` ファイルの読み取り。日時を、開始からの経過時間に直す。書式は仮のもの
 - `src/analysis/` ログの解析。Reactに依存しない純粋関数
 - `src/map/` ヒートマップ。`buildFloor.ts` が床の形、`heatPlaces.ts` が色と値を計算し、`layers/` は描くだけ。色と比率は FlowHub のマップに合わせる
 - `src/api/` `SimulatorApi` がAPIの取り決め。`VITE_API_BASE` があればHTTP、なければモックを使う
