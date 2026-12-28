@@ -9,6 +9,7 @@ import { useSimulationAnalysis } from "../../hooks/useSimulationAnalysis";
 import { formatSec } from "../../lib/format";
 import { getRunId, resultUrl } from "../../lib/urls";
 
+/** 進捗画面。終わったら結果画面へ移る */
 export function ProgressPage() {
   const runId = getRunId();
   const { data, analysis, error } = useSimulationAnalysis(runId);
@@ -20,6 +21,7 @@ export function ProgressPage() {
     if (runId && state && state !== "running") location.replace(resultUrl(runId));
   }, [runId, state]);
 
+  /** シミュレーションを中止し、そこまでの結果を開く */
   const cancel = async () => {
     if (!runId) return;
     try {

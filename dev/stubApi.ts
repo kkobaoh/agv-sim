@@ -70,6 +70,7 @@ function readConfig(body: string) {
   return { config, message: Object.entries(errors).map(([key, e]) => `${key}：${e}`).join("、") };
 }
 
+/** リクエストの本文を、最後まで読んで文字にする */
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);

@@ -1,6 +1,7 @@
 import { formatSec } from "../lib/format";
 import type { EquipmentStat } from "../types/analysis";
 
+/** 装置ごとの待ち時間と受け渡しの表 */
 export function EquipmentTable({ equipments }: { equipments: EquipmentStat[] }) {
   return (
     <div className="overflow-x-auto">

@@ -15,6 +15,7 @@ interface Loaded {
   logs: SimulationLogs;
 }
 
+/** 地図の配置（layout.json）を読む */
 async function fetchLayout(): Promise<LayoutFile> {
   const res = await fetch("./layout.json");
   if (!res.ok) throw new Error("配置ファイル（layout.json）を読み込めません。");
@@ -70,4 +71,5 @@ export function useSimulationAnalysis(runId: string | null) {
   return { data, analysis, error };
 }
 
+/** 例外から、画面に出す文を取り出す */
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "データを取得できませんでした。");

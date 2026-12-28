@@ -29,13 +29,16 @@ const sessionStore: RunStore = {
   set: (runId, run) => sessionStorage.setItem(storageKey(runId), JSON.stringify(run)),
 };
 
+/** シミュレーションの中で、ここまでに進んだ秒数 */
 function elapsedOf(run: StoredRun): number {
   const ratio = Math.min(1, ((run.cancelledAt ?? Date.now()) - run.startedAt) / PLAYBACK_MS);
   return Math.floor(ratio * run.config.durationMin * 60);
 }
 
+/** サーバーの代わりに、ログをその場で作って返す */
 export function createMockSimulatorApi(store: RunStore): SimulatorApi {
   const cache = new Map<string, SimulationLogs>();
+  /** 保存した実行を読む。なければ例外にする */
   const load = (runId: string): StoredRun => {
     const run = store.get(runId);
     if (!run) throw new Error("この実行は見つかりません。もう一度シミュレーションを開始してください。");
@@ -69,6 +72,7 @@ export function createMockSimulatorApi(store: RunStore): SimulatorApi {
       const all = cache.get(runId) ?? simulate(run.config);
       cache.set(runId, all);
       const endSec = elapsedOf(run);
+      /** ここまでに出たログだけにする */
       const until = <T extends { timeSec: number }>(items: T[]) => items.filter((l) => l.timeSec <= endSec);
       return {
         endSec,

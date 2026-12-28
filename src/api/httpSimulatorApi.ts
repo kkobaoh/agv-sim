@@ -4,6 +4,7 @@ const TIMEOUT_MS = 30_000;
 
 /** docs/api.md のAPIにつなぐ */
 export function createHttpSimulatorApi(base: string): SimulatorApi {
+  /** サーバーに送る。つながらないときと、エラーの応答のときは、画面に出す文で例外にする */
   const request = async (path: string, init?: RequestInit): Promise<Response> => {
     let res: Response;
     try {
@@ -14,6 +15,7 @@ export function createHttpSimulatorApi(base: string): SimulatorApi {
     if (!res.ok) throw new Error((await messageIn(res)) ?? `サーバーがエラーを返しました（${res.status}）。`);
     return res;
   };
+  /** 実行の情報を1つ取る */
   const get = async <T>(runId: string, name: string): Promise<T> => {
     const res = await request(`${runPath(runId)}/${name}`);
     return readJson<T>(res);
@@ -36,8 +38,10 @@ export function createHttpSimulatorApi(base: string): SimulatorApi {
   };
 }
 
+/** 実行ごとのURL */
 const runPath = (runId: string) => `/runs/${encodeURIComponent(runId)}`;
 
+/** 応答をJSONとして読む */
 async function readJson<T>(res: Response): Promise<T> {
   try {
     return (await res.json()) as T;

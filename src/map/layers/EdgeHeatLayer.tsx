@@ -11,6 +11,7 @@ interface Props {
   onSelect: (key: string | null) => void;
 }
 
+/** 通路を、値の大きさに応じた色で塗る */
 export function EdgeHeatLayer({ edges, selectedKey, onSelect }: Props) {
   return (
     <g strokeLinecap="butt">

@@ -4,6 +4,7 @@ import type { AgvStat } from "../types/analysis";
 
 /** AGVごとの時間の内訳（100%積み上げ棒）と、その数値の表 */
 export function AgvActivityChart({ agvs }: { agvs: AgvStat[] }) {
+  /** すべての行動の合計時間 */
   const total = (a: AgvStat) => Object.values(a.secByActivity).reduce((x, y) => x + y, 0);
   return (
     <div>

@@ -1,4 +1,4 @@
-import type { Tile } from "../geometry";
+import type { Tile } from "../tiles";
 
 /** 床に張られた黒いパネル */
 export function PanelLayer({ tiles }: { tiles: Tile[] }) {

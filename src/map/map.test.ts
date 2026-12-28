@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { sampleLayout, sampleMap } from "../stories/sampleData";
 import type { LayoutFile, MapInfo } from "../types/map";
 import { buildLayout } from "./buildLayout";
-import { edgeLines, equipmentBody, pointPositions, pointTiles, tileLines } from "./geometry";
+import { equipmentBody } from "./equipmentBody";
+import { edgeLines, pointPositions } from "./geometry";
 import { HEAT_COLORS, heatColor, NO_DATA_COLOR } from "./heatScale";
+import { pointTiles, tileLines } from "./tiles";
 
 // A -3000- B
 // |        |
@@ -89,7 +91,7 @@ describe("床のパネル", () => {
   });
 
   it("装置の枠は、ほかのポイントがない側へはみ出させる", () => {
-    const body = equipmentBody(tile("A")); // 右と下に通路がある
+    const body = equipmentBody("装置1", tile("A")); // 右と下に通路がある
     expect(body.labelSide).toBe("top");
     expect(body.y).toBeLessThan(tile("A").y);
   });

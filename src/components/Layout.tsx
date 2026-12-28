@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { setupUrl } from "../lib/urls";
 
+/** 全画面に共通の、上の帯と見出し */
 export function Layout({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">

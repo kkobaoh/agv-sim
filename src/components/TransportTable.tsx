@@ -1,6 +1,7 @@
 import { formatSec } from "../lib/format";
 import type { Transport } from "../types/analysis";
 
+/** 完了した搬送の一覧 */
 export function TransportTable({ transports }: { transports: Transport[] }) {
   if (transports.length === 0) return <p className="text-sm text-slate-600">完了した搬送はありません。</p>;
   return (

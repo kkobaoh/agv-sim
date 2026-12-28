@@ -4,6 +4,7 @@ interface Props {
   note?: string;
 }
 
+/** 数値1つと、その説明を出すカード */
 export function KpiCard({ label, value, note }: Props) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4">
