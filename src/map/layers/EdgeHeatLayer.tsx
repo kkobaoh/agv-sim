@@ -21,8 +21,8 @@ export function EdgeHeatLayer({ edges, selectedKey, onSelect }: Props) {
           onMouseLeave={() => onSelect(null)}
           onClick={() => onSelect(key)}
         >
-          {key === selectedKey && <line {...line} stroke="#38bdf8" strokeWidth={32} />}
-          <line {...line} stroke={color} strokeWidth={24} />
+          {key === selectedKey && <line {...line} className="stroke-selection" strokeWidth={34} />}
+          <line {...line} stroke={color} strokeWidth={26} />
           {/* 線より広い当たり判定 */}
           <line {...line} stroke="transparent" strokeWidth={44}>
             <title>{label}</title>

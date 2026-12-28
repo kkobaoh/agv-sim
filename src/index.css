@@ -3,3 +3,18 @@
 :root {
   color-scheme: light;
 }
+
+/* マップの色と字。FlowHub（frontend/src/styles/global.css）と同じ値にそろえる */
+@theme {
+  --color-floor: #bdbdb6;
+  --color-paper: #f2f2ee;
+  --color-graphite: #23262b;
+  --color-panel: #000000;
+  --color-panel-edge: #3a3a3a;
+  --color-panel-line: #ffffff;
+  --color-hole: #8a94a3;
+  --color-agv-body: #3f4650;
+  --color-selection: #38bdf8;
+  --font-map: "BIZ UDPGothic", system-ui, sans-serif;
+  --font-number: "Barlow Semi Condensed", "BIZ UDPGothic", sans-serif;
+}

@@ -3,7 +3,7 @@ import { formatSec } from "../lib/format";
 import type { EdgeStat, PointStat } from "../types/analysis";
 import type { LayoutFile, MapInfo } from "../types/map";
 import { buildLayout } from "./buildLayout";
-import { edgeLines, equipmentRect, panelRect, pointPositions, viewBoxOf } from "./geometry";
+import { edgeLines, equipmentBody, pointPositions, pointTiles, tileLines, viewBoxOf } from "./geometry";
 import { HEAT_COLORS, heatColor } from "./heatScale";
 import { EdgeHeatLayer } from "./layers/EdgeHeatLayer";
 import { EquipmentLayer } from "./layers/EquipmentLayer";
@@ -39,18 +39,15 @@ export function FactoryHeatmap({ map, layout, edges, points }: Props) {
     const { layout: placed, problems } = buildLayout(layout, map);
     const positions = pointPositions(placed, map.pointDistances);
     const lines = edgeLines(map.pointDistances, positions);
+    const tiles = pointTiles(positions, map.pointDistances);
     const equipmentAt = new Map(map.equipments.map((e) => [e.pointId, e.id]));
-    const points = [...positions].map(([id, p]) => ({
-      id, ...p,
-      equipmentId: equipmentAt.get(id) ?? null,
-      hasPathAbove: lines.some((l) => l.x1 === p.x && l.x2 === p.x && Math.max(l.y1, l.y2) === p.y),
-    }));
-    const transferPoints = points.filter((p) => p.equipmentId);
+    const transferTiles = tiles.filter((t) => equipmentAt.has(t.id));
+    const bodies = transferTiles.map((t) => ({ ...equipmentBody(t), id: equipmentAt.get(t.id)! }));
     return {
-      problems, lines, points, transferPoints,
-      viewBox: viewBoxOf(positions.values()),
-      panels: lines.map(panelRect),
-      bodies: transferPoints.map((p) => ({ id: p.id, ...equipmentRect(p) })),
+      problems, lines, positions, tiles, bodies, equipmentAt,
+      viewBox: viewBoxOf([...tiles, ...bodies]),
+      whiteLines: [...lines, ...tiles.flatMap((t) => tileLines(t, equipmentAt.has(t.id)))],
+      transferPoints: transferTiles.map((t) => ({ id: t.id, ...t.center })),
     };
   }, [map, layout]);
 
@@ -69,10 +66,14 @@ export function FactoryHeatmap({ map, layout, edges, points }: Props) {
     const place = placeByKey.get(line.key);
     return { ...line, color: heatColor(place?.value ?? 0, max), label: place ? describe(place) : line.key };
   });
-  const stuckPoints = geometry.points.flatMap(({ id, x, y }) => {
-    const place = placeByKey.get(`point:${id}`);
-    return place
-      ? [{ key: place.key, x, y, color: heatColor(place.value, max), label: describe(place), value: metric.format(place.value) }]
+  const stuckPoints = points.flatMap(({ pointId, agvIds }) => {
+    const place = placeByKey.get(`point:${pointId}`);
+    const at = geometry.positions.get(pointId);
+    return place && at
+      ? [{
+          key: place.key, ...at, color: heatColor(place.value, max), label: describe(place), value: metric.format(place.value),
+          name: agvIds.length === 1 ? agvIds[0]! : `${agvIds.length}台`,
+        }]
       : [];
   });
 
@@ -103,16 +104,16 @@ export function FactoryHeatmap({ map, layout, edges, points }: Props) {
         {selected ? <strong className="text-slate-900">{describe(selected)}</strong> : "通路や印を選ぶと値を表示します"}
       </p>
       <MapStage viewBox={geometry.viewBox} label={`通路ごとの${metric.label}`}>
-        <EquipmentLayer bodies={geometry.bodies} />
-        <PanelLayer panels={geometry.panels} />
+        <PanelLayer tiles={geometry.tiles} />
         <EdgeHeatLayer edges={heatEdges} selectedKey={selectedKey} onSelect={setSelectedKey} />
-        <LineLayer lines={geometry.lines} />
+        <LineLayer lines={geometry.whiteLines} />
         <TransferPointLayer points={geometry.transferPoints} />
-        <LabelLayer points={geometry.points} />
+        <LabelLayer tiles={geometry.tiles} equipmentAt={geometry.equipmentAt} />
+        <EquipmentLayer bodies={geometry.bodies} />
         <StuckPointLayer points={stuckPoints} selectedKey={selectedKey} onSelect={setSelectedKey} />
       </MapStage>
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-        <span className="flex h-3 w-5 items-center bg-zinc-900"><span className="h-0.5 w-full bg-white" /></span>なし
+        <span className="flex h-3 w-5 items-center bg-panel"><span className="h-1 w-full bg-panel-line" /></span>なし
         <span className="ml-3">少</span>
         <span className="flex">
           {HEAT_COLORS.map((c) => <span key={c} className="h-3 w-5" style={{ background: c }} />)}
@@ -121,7 +122,7 @@ export function FactoryHeatmap({ map, layout, edges, points }: Props) {
         {stuckPoints.length > 0 && (
           <span className="ml-3 flex items-center gap-1.5">
             <span className="flex size-4 items-center justify-center rounded-full" style={{ background: HEAT_COLORS[3] }}>
-              <span className="size-1.5 bg-white" />
+              <span className="size-2.5 rounded-full border border-panel-line bg-agv-body" />
             </span>
             次のポイントに着いていないAGV（停止した時間）
           </span>
