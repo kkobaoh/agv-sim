@@ -1,0 +1,17 @@
+{
+  "lines": [
+    { "direction": "right", "points": ["101", "102", "103", "104", "105", "106", "107", "108"] },
+    { "direction": "right", "points": ["401", "402", "403", "404", "405", "406", "407", "408"] },
+    { "direction": "down", "points": ["101", "201", "301", "401"] },
+    { "direction": "down", "points": ["104", "204", "304", "404"] },
+    { "direction": "down", "points": ["108", "208", "308", "408"] },
+    { "direction": "down", "points": ["401", "501"] },
+    { "direction": "down", "points": ["402", "502"] },
+    { "direction": "down", "points": ["403", "503"] },
+    { "direction": "down", "points": ["404", "504"] },
+    { "direction": "down", "points": ["405", "505"] },
+    { "direction": "down", "points": ["406", "506"] },
+    { "direction": "down", "points": ["407", "507"] },
+    { "direction": "down", "points": ["408", "508"] }
+  ]
+}
