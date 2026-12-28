@@ -27,10 +27,11 @@ const PROCESS_SEC = 240;
 const CHARGE_SEC = 60;
 const TURN_SEC_PER_90 = 4;
 
+/** 設定どおりにAGVを1秒ずつ動かし、その間のログを作る */
 export function simulate(config: SimulationConfig): SimulationLogs {
   const endSec = config.durationMin * 60;
   const map = createMockMap(config.equipmentCount);
-  const logs: SimulationLogs = { endSec, goals: [], arrivals: [], rotations: [], statuses: [], equipmentEvents: [] };
+  const logs: SimulationLogs = { endSec, goals: [], moves: [], rotations: [], statuses: [], equipmentEvents: [] };
   const random = createRandom(42);
   const routes = createRouter();
   const equipmentAt = new Map(map.equipments.map((e) => [e.pointId, e]));
@@ -42,16 +43,18 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     const home = homeOf(i);
     const id = `AGV${i + 1}`;
     occupied.add(home);
-    logs.arrivals.push({ timeSec: 0, agvId: id, pointId: home });
+    logs.moves.push({ timeSec: 0, agvId: id, pointId: home });
     logs.statuses.push({ timeSec: 0, agvId: id, status: "stopped" });
     return { id, home, point: home, next: null, remainingMm: 0, heading: 0, turnUntil: null, goal: null, status: "stopped", stops: [], waitUntil: 0 };
   });
 
+  /** 目的地を変え、変わったときだけログに残す */
   const setGoal = (a: Agv, goal: string | null, t: number) => {
     if (a.goal === goal) return;
     a.goal = goal;
     logs.goals.push({ timeSec: t, agvId: a.id, goalPointId: goal });
   };
+  /** 状態を変え、変わったときだけログに残す */
   const setStatus = (a: Agv, status: AgvStatus, t: number) => {
     if (a.status === status) return;
     a.status = status;
@@ -82,6 +85,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
   }
   return logs;
 
+  /** AGVを1秒ぶん動かす。旋回・走行・受け渡し・充電のどれかを進め、終わっていれば次のポイントへ向かう */
   function step(a: Agv, t: number): void {
     if (a.next) {
       if (a.turnUntil !== null) {
@@ -95,7 +99,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
       occupied.delete(a.point);
       a.point = a.next;
       a.next = null;
-      logs.arrivals.push({ timeSec: t, agvId: a.id, pointId: a.point });
+      logs.moves.push({ timeSec: t, agvId: a.id, pointId: a.point });
       if (a.point === a.goal) arriveAtGoal(a, t);
     }
     // 走行中に仕事が決まり、すでに目的地にいる場合
@@ -128,6 +132,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     a.heading = heading;
   }
 
+  /** 目的地に着いた。仕事があれば装置の許可を待ち、なければ充電する */
   function arriveAtGoal(a: Agv, t: number): void {
     if (a.stops.length > 0) {
       setStatus(a, "stopped", t);
@@ -139,18 +144,22 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     }
   }
 
+  /** 受け渡しを始める */
   function beginTransfer(a: Agv, t: number): void {
     const equipment = equipmentAt.get(a.point)!;
-    logs.equipmentEvents.push({ timeSec: t, equipmentId: equipment.id, type: "transferPermitted" });
     setStatus(a, "transferring", t);
     a.waitUntil = t + Math.ceil(standardTransferSec(equipment.transferHeightMm, config)) + Math.floor(random() * 5);
   }
 
+  /** 受け渡しを終え、装置の次の知らせを予約して、次の目的地へ向かわせる */
   function finishTransfer(a: Agv, t: number): void {
     const equipment = equipmentAt.get(a.point)!;
     a.stops.shift();
+    const received = a.stops.length === 0; // 搬送の最後 = 装置へワークを渡した
+    logs.equipmentEvents.push({
+      timeSec: t, equipmentId: equipment.id, type: received ? "workReceived" : "workHandedOver",
+    });
     if (a.point !== STOCKER_IN && a.point !== STOCKER_OUT) {
-      const received = a.stops.length === 0; // 搬送の最後 = 装置へワークを渡した
       timers.push({
         equipment,
         at: received ? t + PROCESS_SEC + Math.floor(random() * 60) : t + 10,
@@ -161,6 +170,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
   }
 }
 
+/** 毎回同じ並びになる乱数（0以上1未満） */
 function createRandom(seed: number): () => number {
   let s = seed;
   return () => {
@@ -169,11 +179,13 @@ function createRandom(seed: number): () => number {
   };
 }
 
+/** すべてのポイントの組について、最短の道のりと、次に進むポイントを求めておく */
 function createRouter() {
   const points = [...new Set(ROUTES.flatMap((r) => [r.from, r.to]))];
   const length = new Map(ROUTES.map((r) => [`${r.from}>${r.to}`, r.distanceMm]));
   const cost = new Map<string, number>();
   const via = new Map<string, string>();
+  /** aからbまでの道のり。行けなければ無限大 */
   const get = (a: string, b: string) => (a === b ? 0 : (cost.get(`${a}>${b}`) ?? Infinity));
   for (const r of ROUTES) {
     cost.set(`${r.from}>${r.to}`, r.distanceMm);

@@ -14,6 +14,7 @@ interface Props {
   layout: LayoutFile;
 }
 
+/** 解析の結果をすべて並べる */
 export function ResultDashboard({ analysis, map, layout }: Props) {
   return (
     <>

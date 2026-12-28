@@ -2,9 +2,12 @@ import { formatPercent, formatSec } from "../lib/format";
 import type { Analysis } from "../types/analysis";
 import { KpiCard } from "./KpiCard";
 
+/** 合計 */
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+/** 割合を％の文にする。全体が0なら「—」 */
 const ratio = (part: number, whole: number) => (whole > 0 ? formatPercent(part / whole) : "—");
 
+/** 全体の成績（完了件数、平均搬送時間、空走行率、渋滞の割合） */
 export function KpiRow({ analysis }: { analysis: Analysis }) {
   const { agvs, transports, endSec } = analysis;
   const times = transports.map((t) => t.droppedOffSec - t.pickedUpSec);

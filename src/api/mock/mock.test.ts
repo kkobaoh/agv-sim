@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeLogs } from "../../analysis/analyzeLogs";
+import { buildTimeline } from "../../analysis/buildTimeline";
 import { DEFAULT_CONFIG } from "../../pages/setup/validateConfig";
 import { createMockMap } from "./mockMap";
 import { mockSimulatorApi as api } from "./mockSimulatorApi";
@@ -24,6 +25,15 @@ describe("simulate", () => {
   });
 });
 
+it("装置がワークを渡した・受け取った数は、AGVの状態から数えた受け渡しと一致する", () => {
+  const logs = simulate(DEFAULT_CONFIG);
+  const count = (type: string) => logs.equipmentEvents.filter((e) => e.type === type).length;
+  const { transfers } = buildTimeline(logs);
+  expect(count("workHandedOver")).toBe(transfers.filter((t) => t.kind === "pickup").length);
+  expect(count("workReceived")).toBe(transfers.filter((t) => t.kind === "dropoff").length);
+  expect(count("workReceived")).toBeGreaterThan(0);
+});
+
 describe("mockSimulatorApi", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -35,7 +45,7 @@ describe("mockSimulatorApi", () => {
     const { runId } = await api.start(DEFAULT_CONFIG);
     vi.setSystemTime(10_000);
     expect(await api.getProgress(runId)).toEqual({ state: "running", elapsedSec: 1800, durationSec: 3600 });
-    expect((await api.getLogs(runId)).arrivals.every((l) => l.timeSec <= 1800)).toBe(true);
+    expect((await api.getLogs(runId)).moves.every((l) => l.timeSec <= 1800)).toBe(true);
     vi.setSystemTime(20_000);
     expect((await api.getProgress(runId)).state).toBe("completed");
   });

@@ -1,5 +1,6 @@
 import type { PointStat, StuckStop } from "../types/analysis";
 
+/** 止まったままのAGVの渋滞を、ポイントごとにまとめる */
 export function pointStats(stops: StuckStop[]): PointStat[] {
   const stats = new Map<string, PointStat>();
   for (const { agvId, pointId, congestedSec } of stops) {

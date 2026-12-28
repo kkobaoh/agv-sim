@@ -15,9 +15,11 @@ interface Props {
   onStarted?: (runId: string) => void;
 }
 
+/** 設定の数値を、入力欄の文字にする */
 const toInput = (config: SimulationConfig) =>
   Object.fromEntries(Object.entries(config).map(([k, v]) => [k, String(v)])) as ConfigInput;
 
+/** 設定画面。開始できたら進捗画面へ移る */
 export function SetupPage({
   start = simulatorApi.start,
   onStarted = (runId) => location.assign(progressUrl(runId)),
@@ -27,6 +29,7 @@ export function SetupPage({
   const [startError, setStartError] = useState(false);
   const [starting, setStarting] = useState(false);
 
+  /** 入力を確かめて、シミュレーションを開始する */
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const parsed = parseConfig(input);
@@ -42,6 +45,7 @@ export function SetupPage({
     }
   };
 
+  /** 入力欄1つと、その誤りの知らせ */
   const renderField = (f: ConfigField) => (
     <div key={f.key}>
       <label htmlFor={f.key} className="text-sm font-medium">{f.label}</label>

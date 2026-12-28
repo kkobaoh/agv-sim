@@ -16,7 +16,7 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 ## 構成
 
 - `src/analysis/` ログの解析。Reactに依存しない純粋関数
-- `src/map/` ヒートマップ。`geometry.ts` が位置を計算し、`layers/` は描くだけ
+- `src/map/` ヒートマップ。`buildFloor.ts` が床の形、`heatPlaces.ts` が色と値を計算し、`layers/` は描くだけ。色と比率は FlowHub のマップに合わせる
 - `src/api/` `SimulatorApi` がAPIの取り決め。`VITE_API_BASE` があればHTTP、なければモックを使う
 - `dev/stubApi.ts` HTTPのAPIの仮サーバー。通信の仕様は [docs/api.md](docs/api.md)
 - `src/pages/` 画面。HTMLごとに1つ（画面の切り替えはWebサーバに任せる）

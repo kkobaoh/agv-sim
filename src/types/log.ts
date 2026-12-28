@@ -7,9 +7,11 @@ export interface GoalLog {
   goalPointId: string | null;
 }
 
-export interface ArrivalLog {
+/** 隣のポイントへの移動が終わった。開始時の位置も、時刻0で入れる */
+export interface MoveLog {
   timeSec: number;
   agvId: string;
+  /** 着いたポイント */
   pointId: string;
 }
 
@@ -25,10 +27,12 @@ export interface StatusLog {
   status: AgvStatus;
 }
 
+/** 装置から見た向きで書く */
 export type EquipmentEventType =
-  | "receiveReady" // ワークの受け取りが可能になった
-  | "unloadReady" // 処理が完了し、払い出しが可能になった
-  | "transferPermitted"; // AGV到着後に装置が出す受け渡し許可
+  | "receiveReady" // 次のワークを投入できるようになった
+  | "unloadReady" // 加工が終わり、ワークを取り出せるようになった
+  | "workReceived" // AGVからワークを受け取った
+  | "workHandedOver"; // AGVへワークを渡した
 
 export interface EquipmentEvent {
   timeSec: number;
@@ -40,7 +44,7 @@ export interface SimulationLogs {
   /** ここまでの時刻のログが入っている */
   endSec: number;
   goals: GoalLog[];
-  arrivals: ArrivalLog[];
+  moves: MoveLog[];
   rotations: RotationLog[];
   statuses: StatusLog[];
   equipmentEvents: EquipmentEvent[];

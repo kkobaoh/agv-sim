@@ -1,13 +1,15 @@
 import type { Activity } from "../types/analysis";
 import type { AgvStatus } from "../types/log";
 
-interface AgvSituation {
+/** 行動を決めるのに必要な、AGVの状態 */
+export interface AgvSituation {
   status: AgvStatus;
   goalPointId: string | null;
   currentPointId: string;
   loaded: boolean;
 }
 
+/** AGVの状態と目的地から、何をしている時間かを決める */
 export function classifyActivity(s: AgvSituation): Activity {
   switch (s.status) {
     case "charging":

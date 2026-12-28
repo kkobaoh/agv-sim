@@ -6,51 +6,45 @@ export interface DrawPoint { x: number; y: number }
 export interface DrawRect { x: number; y: number; width: number; height: number }
 export interface DrawEdge { key: string; x1: number; y1: number; x2: number; y2: number }
 
-/** 標準的なポイント間隔（中央値）を、SVG上でこの長さにする。線や文字の大きさはこれが基準 */
-const TYPICAL_LENGTH = 100;
-/** 以下の大きさはAPIにないため、見やすさで決めた仮の値 */
-const PANEL_WIDTH = 34;
-const BODY = { width: 74, height: 92 };
-const MARGIN = { x: 110, y: 65 };
+/** パネルの一辺の標準の長さ（SVG上）。線や文字の大きさは、これを基準にFlowHubの比率に合わせる */
+export const PANEL_SIZE = 100;
+/** 地図のまわりの余白 */
+const MARGIN = 25;
 
 /** 工場の寸法（mm）をSVGの座標に変換する。縮尺は全体で一定 */
 export function pointPositions(layout: PointLayout, distances: PointDistance[]): Map<string, DrawPoint> {
-  const sorted = distances.map((d) => d.distanceMm).sort((a, b) => a - b);
-  const scale = TYPICAL_LENGTH / (sorted[Math.floor(sorted.length / 2)] ?? TYPICAL_LENGTH);
+  const scale = PANEL_SIZE / typicalDistance(distances);
   return new Map([...layout].map(([id, p]) => [id, { x: p.x * scale, y: p.y * scale }]));
 }
 
-/** 両端の位置が決まっている通路だけを返す */
+/** 標準的なポイント間隔（中央値、mm） */
+function typicalDistance(distances: PointDistance[]): number {
+  const sorted = distances.map((d) => d.distanceMm).sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? PANEL_SIZE;
+}
+
+/** 通路を線にする。両端の位置が決まっている通路だけを返す */
 export function edgeLines(distances: PointDistance[], positions: Map<string, DrawPoint>): DrawEdge[] {
   return distances.flatMap((d) => {
-    const a = positions.get(d.from);
-    const b = positions.get(d.to);
-    return a && b ? [{ key: edgeKey(d.from, d.to), x1: a.x, y1: a.y, x2: b.x, y2: b.y }] : [];
+    const from = positions.get(d.from);
+    const to = positions.get(d.to);
+    if (!from || !to) return [];
+    return [{ key: edgeKey(d.from, d.to), x1: from.x, y1: from.y, x2: to.x, y2: to.y }];
   });
 }
 
-/** 通路に沿って張られたパネル。交点のすき間が空かないよう、両端を幅の半分だけ延ばす */
-export function panelRect({ x1, y1, x2, y2 }: DrawEdge): DrawRect {
-  const half = PANEL_WIDTH / 2;
-  return {
-    x: Math.min(x1, x2) - half,
-    y: Math.min(y1, y2) - half,
-    width: Math.abs(x2 - x1) + PANEL_WIDTH,
-    height: Math.abs(y2 - y1) + PANEL_WIDTH,
-  };
+/** 文字の幅の目安。半角は全角の半分ほどで数える */
+export function textWidth(text: string, fontSize: number): number {
+  const lengths = [...text].map((char) => (char.codePointAt(0)! < 0x80 ? 0.56 : 1));
+  return lengths.reduce((sum, length) => sum + length, 0) * fontSize;
 }
 
-/** 受け渡しポイントの下にある装置 */
-export const equipmentRect = (p: DrawPoint): DrawRect => ({
-  x: p.x - BODY.width / 2, y: p.y - BODY.height / 2, ...BODY,
-});
-
-export function viewBoxOf(positions: Iterable<DrawPoint>): string {
-  const all = [...positions];
-  if (all.length === 0) return "0 0 100 100";
-  const xs = all.map((p) => p.x);
-  const ys = all.map((p) => p.y);
-  const x = Math.min(...xs) - MARGIN.x;
-  const y = Math.min(...ys) - MARGIN.y;
-  return `${x} ${y} ${Math.max(...xs) + MARGIN.x - x} ${Math.max(...ys) + MARGIN.y - y}`;
+/** すべての四角が、余白つきで収まる表示範囲（SVGのviewBox） */
+export function viewBoxOf(rects: DrawRect[]): string {
+  if (rects.length === 0) return "0 0 100 100";
+  const left = Math.min(...rects.map((r) => r.x)) - MARGIN;
+  const top = Math.min(...rects.map((r) => r.y)) - MARGIN;
+  const right = Math.max(...rects.map((r) => r.x + r.width)) + MARGIN;
+  const bottom = Math.max(...rects.map((r) => r.y + r.height)) + MARGIN;
+  return `${left} ${top} ${right - left} ${bottom - top}`;
 }

@@ -7,6 +7,7 @@ import { getRunId } from "../../lib/urls";
 
 const STATE_LABEL = { completed: "完了", cancelled: "途中で中止", running: "実行中（途中経過）" };
 
+/** 結果画面 */
 export function ResultPage() {
   const { data, analysis, error } = useSimulationAnalysis(getRunId());
   return (
