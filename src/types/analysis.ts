@@ -49,19 +49,44 @@ export interface Transfer {
   endSec: number;
 }
 
+/** 装置の知らせのないまま終わった（失敗した）受け渡し */
+export interface FailedTransfer {
+  agvId: string;
+  pointId: PointId;
+  endSec: number;
+}
+
+/** 目的地に着く前に、別の目的地へ変わった */
+export interface GoalChange {
+  agvId: string;
+  timeSec: number;
+}
+
+/** ロードポートがAGVを呼んだ知らせ */
+export interface TransferRequest {
+  loadPortId: string;
+  type: "receiveReady" | "unloadReady";
+  timeSec: number;
+  /** 知らせのあと、そのロードポートで最初に始まった受け渡し。まだなければnull */
+  answeredBy: AgvSegment | null;
+}
+
+/** ログから読み取った「起きたこと」。集計はすべて、これとマップから求める */
 export interface Timeline {
   endSec: number;
   segments: AgvSegment[];
   passes: Pass[];
   stuckStops: StuckStop[];
   transfers: Transfer[];
-  warnings: string[];
+  failedTransfers: FailedTransfer[];
+  goalChanges: GoalChange[];
+  requests: TransferRequest[];
 }
 
 export interface EdgeStat {
   key: string;
-  a: PointId;
-  b: PointId;
+  pointA: PointId;
+  pointB: PointId;
   passCount: number;
   congestedSec: number;
   delaySec: number;
@@ -102,13 +127,29 @@ export interface Transport {
   droppedOffSec: number;
 }
 
+/** 全体の成績 */
+export interface Summary {
+  transportCount: number;
+  /** まだAGVが来ていない、ロードポートの知らせの数 */
+  openRequestCount: number;
+  /** 完了した搬送がなければnull */
+  avgTransportSec: number | null;
+  maxTransportSec: number | null;
+  /** 走った距離のうち、ワークなしの割合。走っていなければnull */
+  emptyRunRatio: number | null;
+  /** 全AGVの渋滞時間の合計 */
+  congestedSec: number;
+  /** 全AGVの時間のうち、渋滞の割合 */
+  congestedRatio: number | null;
+}
+
 export interface Analysis {
   endSec: number;
+  summary: Summary;
   edges: EdgeStat[];
   points: PointStat[];
   agvs: AgvStat[];
   equipments: EquipmentStat[];
   transports: Transport[];
-  openRequests: number;
   warnings: string[];
 }

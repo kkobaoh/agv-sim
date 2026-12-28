@@ -167,8 +167,17 @@ describe("analyzeLogs", () => {
 
   it("搬送1回にまとめる", () => {
     expect(a.transports).toEqual([{ agvId: "1", from: 1, to: 3, pickedUpSec: 0, droppedOffSec: 80 }]);
-    expect(a.openRequests).toBe(0);
+    expect(a.summary.openRequestCount).toBe(0);
     expect(a.warnings).toEqual([]);
+  });
+
+  it("全体の成績をまとめる", () => {
+    expect(a.summary).toEqual({
+      transportCount: 1, openRequestCount: 0, avgTransportSec: 80, maxTransportSec: 80,
+      emptyRunRatio: 0, congestedSec: 5, congestedRatio: 0.05,
+    });
+    const empty = analyzeLogs({ entries: [], endSec: 0, warnings: [] }, map, config).summary;
+    expect(empty).toMatchObject({ avgTransportSec: null, emptyRunRatio: null, congestedRatio: null });
   });
 
   it("移動ログの抜けを警告する", () => {
@@ -184,7 +193,7 @@ describe("analyzeLogs", () => {
   it("応答のない装置イベントを未対応として数える", () => {
     const open = add(equipment(90, "EQ-A", "unloadReady"));
     const result = analyzeLogs(open, map, config);
-    expect(result.openRequests).toBe(1);
+    expect(result.summary.openRequestCount).toBe(1);
     expect(result.equipments[0]!.unloadWaitSec).toBe(10);
   });
 

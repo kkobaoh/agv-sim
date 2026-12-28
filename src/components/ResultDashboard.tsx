@@ -25,7 +25,7 @@ export function ResultDashboard({ analysis, map }: Props) {
           </ul>
         </details>
       )}
-      <KpiRow analysis={analysis} />
+      <KpiRow summary={analysis.summary} />
       <div className="grid gap-4 lg:grid-cols-2 *:min-w-0">
         <Panel title="AGV別の時間の内訳"><AgvActivityChart agvs={analysis.agvs} /></Panel>
         <Panel title="完了件数の推移"><ThroughputChart transports={analysis.transports} endSec={analysis.endSec} /></Panel>

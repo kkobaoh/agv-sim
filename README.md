@@ -22,6 +22,17 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 - `dev/stubApi.ts` HTTPのAPIの仮サーバー。通信の仕様は [docs/api.md](docs/api.md)
 - `src/pages/` 画面。HTMLごとに1つ（画面の切り替えはWebサーバに任せる）
 
+## 解析の流れ
+
+```
+.log → ログ（parseLogFile）→ タイムライン（buildTimeline）→ 集計（〜Stats）→ 全体のまとめ（summarize）
+```
+
+- タイムラインは、ログから読み取った「起きたこと」（区間、通過、受け渡し、目的地の変更、装置の呼び出しなど）
+- 集計（AGV・通路・ポイント・装置）は、タイムラインとマップだけを読む。元のログは読まない
+- 警告は `warnings.ts` がタイムラインから作る
+- 画面は計算をせず、`analyzeLogs` の結果を表示するだけ
+
 ## 解析のルール
 
 - 停止中 + 目的地なし = 待機

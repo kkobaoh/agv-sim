@@ -1,14 +1,12 @@
-import type { PointStat, StuckStop } from "../types/analysis";
-import type { PointId } from "../types/map";
+import type { PointStat, Timeline } from "../types/analysis";
+import { groupBy, sum } from "./collections";
 
-/** 止まったままのAGVの渋滞を、ポイントごとにまとめる */
-export function pointStats(stops: StuckStop[]): PointStat[] {
-  const stats = new Map<PointId, PointStat>();
-  for (const { agvId, pointId, congestedSec } of stops) {
-    const stat = stats.get(pointId) ?? { pointId, congestedSec: 0, agvIds: [] };
-    stat.congestedSec += congestedSec;
-    if (!stat.agvIds.includes(agvId)) stat.agvIds.push(agvId);
-    stats.set(pointId, stat);
-  }
-  return [...stats.values()];
+/** 止まったままのAGVの渋滞を、ポイントごとに集計する */
+export function pointStats(timeline: Timeline): PointStat[] {
+  const stopsByPoint = groupBy(timeline.stuckStops, (s) => s.pointId);
+  return [...stopsByPoint].map(([pointId, stops]) => ({
+    pointId,
+    congestedSec: sum(stops.map((s) => s.congestedSec)),
+    agvIds: [...new Set(stops.map((s) => s.agvId))],
+  }));
 }
