@@ -1,12 +1,12 @@
-import type { EquipmentBody } from "../equipmentBody";
+import type { LoadPortBody } from "../loadPortBody";
 import { textWidth } from "../geometry";
 
 const FONT = 15;
 const CHIP_HEIGHT = 23;
 const CHIP_INSET = 6;
 
-/** パネルの下にある装置。パネルに重ねて、点線の枠と名前の札で示す */
-export function EquipmentLayer({ bodies }: { bodies: EquipmentBody[] }) {
+/** パネルの下にあるロードポート。パネルに重ねて、点線の枠と名前の札で示す */
+export function LoadPortLayer({ bodies }: { bodies: LoadPortBody[] }) {
   return (
     <g pointerEvents="none">
       {bodies.map((body) => (
@@ -19,8 +19,8 @@ export function EquipmentLayer({ bodies }: { bodies: EquipmentBody[] }) {
   );
 }
 
-/** 装置の枠。濃い線の上に明るい点線を重ね、床とパネルのどちらの上でも見えるようにする */
-function Outline({ body }: { body: EquipmentBody }) {
+/** ロードポートの枠。濃い線の上に明るい点線を重ね、床とパネルのどちらの上でも見えるようにする */
+function Outline({ body }: { body: LoadPortBody }) {
   const rect = { x: body.x, y: body.y, width: body.width, height: body.height, rx: 4 };
   return (
     <>
@@ -30,8 +30,8 @@ function Outline({ body }: { body: EquipmentBody }) {
   );
 }
 
-/** 装置の名前の札。枠の隅に置く */
-function NameChip({ body }: { body: EquipmentBody }) {
+/** ロードポートの名前の札。枠の隅に置く */
+function NameChip({ body }: { body: LoadPortBody }) {
   const width = textWidth(body.id, FONT) + 8;
   const x = body.labelRight ? body.x + body.width - CHIP_INSET - width : body.x + CHIP_INSET;
   const y = body.labelSide === "top" ? body.y + CHIP_INSET : body.y + body.height - CHIP_INSET - CHIP_HEIGHT;

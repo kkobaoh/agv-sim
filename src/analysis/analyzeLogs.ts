@@ -11,14 +11,14 @@ import { toTransports } from "./transports";
 
 /** 解析の入口。画面はこの関数の結果だけを使う */
 export function analyzeLogs(logs: SimulationLogs, map: MapInfo, config: SimulationConfig): Analysis {
-  const timeline = buildTimeline(logs, map.equipments);
-  const edge = edgeStats(timeline.passes, map.pointDistances, config.agvSpeedMmPerSec);
-  const equipment = equipmentStats(timeline, logs.equipmentEvents, map.equipments, config);
+  const timeline = buildTimeline(logs, map.loadPorts);
+  const edge = edgeStats(timeline.passes, map.edges, config.agvSpeedMmPerSec);
+  const equipment = equipmentStats(timeline, logs.equipmentEvents, map.loadPorts, config);
   return {
     endSec: logs.endSec,
     edges: edge.edges,
     points: pointStats(timeline.stuckStops),
-    agvs: agvStats(timeline, logs.goals, map.pointDistances),
+    agvs: agvStats(timeline, logs.goals, map.edges),
     equipments: equipment.equipments,
     transports: toTransports(timeline.transfers),
     openRequests: equipment.openRequests,

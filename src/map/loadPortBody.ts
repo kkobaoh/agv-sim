@@ -1,19 +1,19 @@
 import type { DrawRect } from "./geometry";
 import type { Tile } from "./tiles";
 
-/** 装置の枠と、その中で名前の札を置く位置 */
-export interface EquipmentBody extends DrawRect {
+/** ロードポートの枠と、その中で名前の札を置く位置 */
+export interface LoadPortBody extends DrawRect {
   id: string;
   labelSide: "top" | "bottom";
   labelRight: boolean;
 }
 
-/** 装置の外形はAPIにないため、見やすさで決めた仮の値。枠はパネルより少し小さくし、1つの側だけ外へ延ばす */
+/** ロードポートの外形はAPIにないため、見やすさで決めた仮の値。枠はパネルより少し小さくし、1つの側だけ外へ延ばす */
 const INSET = 5;
 const EXTEND = { up: 40, down: 40, left: 75, right: 75 };
 
-/** パネルの下にある装置の枠。延ばした側に名前の札を置く */
-export function equipmentBody(id: string, tile: Tile): EquipmentBody {
+/** パネルの下にあるロードポートの枠。延ばした側に名前の札を置く */
+export function loadPortBody(id: string, tile: Tile): LoadPortBody {
   const side = openSide(tile);
   const body = {
     id,

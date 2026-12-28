@@ -1,6 +1,6 @@
 import type { Activity, AgvStat, Timeline } from "../types/analysis";
 import type { GoalLog } from "../types/log";
-import type { PointDistance } from "../types/map";
+import type { Edge } from "../types/map";
 import { edgeKey, toDistanceMap } from "./edgeStats";
 
 /** すべて0秒の、行動ごとの時間 */
@@ -9,8 +9,8 @@ const emptyActivity = (): Record<Activity, number> => ({
 });
 
 /** AGVごとに、行動別の時間、走った距離、目的地の変更回数を集計する */
-export function agvStats(timeline: Timeline, goals: GoalLog[], distances: PointDistance[]): AgvStat[] {
-  const distanceMap = toDistanceMap(distances);
+export function agvStats(timeline: Timeline, goals: GoalLog[], edges: Edge[]): AgvStat[] {
+  const distanceMap = toDistanceMap(edges);
   const stats = new Map<string, AgvStat>();
   /** そのAGVの集計を返す。まだなければ作る */
   const statOf = (agvId: string) => {

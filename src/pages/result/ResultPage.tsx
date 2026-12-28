@@ -19,7 +19,7 @@ export function ResultPage() {
           <p className="text-sm text-slate-600">
             {STATE_LABEL[data.progress.state]}・{formatSec(data.progress.elapsedSec)}・AGV {data.config.agvCount}台・装置 {data.config.equipmentCount}台
           </p>
-          <ResultDashboard analysis={analysis} map={data.map} layout={data.layout} />
+          <ResultDashboard analysis={analysis} map={data.map} />
         </>
       )}
     </Layout>

@@ -1,6 +1,6 @@
 import type { AgvSegment, EquipmentStat, Timeline, Transfer } from "../types/analysis";
 import type { EquipmentEvent } from "../types/log";
-import type { Equipment } from "../types/map";
+import type { LoadPort } from "../types/map";
 
 export interface TransferSpec {
   hoistSpeedMmPerSec: number;
@@ -14,7 +14,7 @@ export function standardTransferSec(heightMm: number, spec: TransferSpec): numbe
 
 /** 装置がAGVを呼んだ知らせと、それに応えて始まった受け渡し */
 interface TransferRequest {
-  equipment: Equipment;
+  loadPort: LoadPort;
   type: "receiveReady" | "unloadReady";
   timeSec: number;
   /** まだ始まっていなければ undefined */
@@ -23,20 +23,20 @@ interface TransferRequest {
 
 /** 装置ごとの待ち時間と受け渡しの遅れを集計する。openRequests は、まだAGVが来ていない知らせの数 */
 export function equipmentStats(
-  timeline: Timeline, events: EquipmentEvent[], equipments: Equipment[], spec: TransferSpec,
+  timeline: Timeline, events: EquipmentEvent[], loadPorts: LoadPort[], spec: TransferSpec,
 ): { equipments: EquipmentStat[]; openRequests: number; warnings: string[] } {
-  const requests = equipments.flatMap((equipment) => findRequests(equipment, events, timeline));
+  const requests = loadPorts.flatMap((loadPort) => findRequests(loadPort, events, timeline));
   return {
-    equipments: equipments.map((equipment) => {
-      const ownRequests = requests.filter((r) => r.equipment === equipment);
-      const ownTransfers = timeline.transfers.filter((t) => t.pointId === equipment.pointId);
+    equipments: loadPorts.map((loadPort) => {
+      const ownRequests = requests.filter((r) => r.loadPort === loadPort);
+      const ownTransfers = timeline.transfers.filter((t) => t.pointId === loadPort.pointId);
       return {
-        equipmentId: equipment.id,
-        pointId: equipment.pointId,
+        equipmentId: loadPort.id,
+        pointId: loadPort.pointId,
         receiveWaitSec: totalWaitSec(ownRequests, "receiveReady", timeline.endSec),
         unloadWaitSec: totalWaitSec(ownRequests, "unloadReady", timeline.endSec),
         transferCount: ownTransfers.length,
-        avgTransferDelaySec: averageDelaySec(ownTransfers, standardTransferSec(equipment.transferHeightMm, spec)),
+        avgTransferDelaySec: averageDelaySec(ownTransfers, standardTransferSec(loadPort.transferHeightMm, spec)),
       };
     }),
     openRequests: requests.filter((r) => !r.transfer).length,
@@ -45,15 +45,15 @@ export function equipmentStats(
 }
 
 /** 装置の知らせごとに、そのあと最初に始まった受け渡しを探す */
-function findRequests(equipment: Equipment, events: EquipmentEvent[], timeline: Timeline): TransferRequest[] {
+function findRequests(loadPort: LoadPort, events: EquipmentEvent[], timeline: Timeline): TransferRequest[] {
   // 実行中の受け渡しも「開始済み」として扱うため、区間から開始時刻を取る
   const transfers = timeline.segments
-    .filter((s) => s.activity === "transferring" && s.fromPointId === equipment.pointId)
+    .filter((s) => s.activity === "transferring" && s.fromPointId === loadPort.pointId)
     .sort((a, b) => a.startSec - b.startSec);
   return events.flatMap(({ equipmentId, type, timeSec }) => {
-    if (equipmentId !== equipment.id) return [];
+    if (equipmentId !== loadPort.id) return [];
     if (type !== "receiveReady" && type !== "unloadReady") return [];
-    return [{ equipment, type, timeSec, transfer: transfers.find((t) => t.startSec >= timeSec) }];
+    return [{ loadPort, type, timeSec, transfer: transfers.find((t) => t.startSec >= timeSec) }];
   });
 }
 
@@ -72,9 +72,9 @@ function averageDelaySec(transfers: Transfer[], standardSec: number): number | n
 }
 
 /** 投入できる装置には荷を持って、取り出せる装置には空で来るはず。違っていれば警告する */
-function loadMismatchWarning({ equipment, type, transfer }: TransferRequest): string[] {
+function loadMismatchWarning({ loadPort, type, transfer }: TransferRequest): string[] {
   if (!transfer || transfer.loaded === (type === "receiveReady")) return [];
   return [
-    `${transfer.agvId}: ${equipment.id} の受け渡しでワークの有無が装置イベントと矛盾しています（${Math.round(transfer.startSec)}秒）`,
+    `${transfer.agvId}: ${loadPort.id} の受け渡しでワークの有無が装置イベントと矛盾しています（${Math.round(transfer.startSec)}秒）`,
   ];
 }

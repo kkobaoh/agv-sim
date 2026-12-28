@@ -1,10 +1,12 @@
+import type { PointId } from "./map";
+
 export type AgvStatus = "moving" | "stopped" | "charging" | "transferring";
 
 export interface GoalLog {
   timeSec: number;
   agvId: string;
   /** null = 目的地なし */
-  goalPointId: string | null;
+  goalPointId: PointId | null;
 }
 
 /** 隣のポイントへの移動が終わった。開始時の位置も、時刻0で入れる */
@@ -12,7 +14,7 @@ export interface MoveLog {
   timeSec: number;
   agvId: string;
   /** 着いたポイント */
-  pointId: string;
+  pointId: PointId;
 }
 
 /** その場での回転が終わった */
@@ -36,6 +38,7 @@ export type EquipmentEventType =
 
 export interface EquipmentEvent {
   timeSec: number;
+  /** ロードポートのID */
   equipmentId: string;
   type: EquipmentEventType;
 }

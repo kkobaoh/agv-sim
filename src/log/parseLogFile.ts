@@ -1,4 +1,5 @@
 import type { AgvStatus, EquipmentEventType, SimulationLogs } from "../types/log";
+import type { PointId } from "../types/map";
 
 /**
  * .log ファイルの書式は仮のもの。本物の書式が決まったら、このファイルと formatLogFile.ts を直す。
@@ -66,11 +67,9 @@ function addRecord([kind, id, value, ...rest]: string[], timeSec: number, logs: 
   if (value === undefined) return false;
   switch (kind) {
     case "MOVE":
-      logs.moves.push({ timeSec, agvId: id, pointId: value });
-      return true;
+      return addMove(id, value, timeSec, logs);
     case "GOAL":
-      logs.goals.push({ timeSec, agvId: id, goalPointId: value === "-" ? null : value });
-      return true;
+      return addGoal(id, value, timeSec, logs);
     case "STATUS":
       return addStatus(id, value, timeSec, logs);
     case "EQUIPMENT":
@@ -79,6 +78,25 @@ function addRecord([kind, id, value, ...rest]: string[], timeSec: number, logs: 
       return false;
   }
 }
+
+/** 移動を足す。ポイントの番号でなければ false */
+function addMove(agvId: string, value: string, timeSec: number, logs: SimulationLogs): boolean {
+  const pointId = toPointId(value);
+  if (pointId === null) return false;
+  logs.moves.push({ timeSec, agvId, pointId });
+  return true;
+}
+
+/** 目的地の変更を足す。「-」は目的地なし。ポイントの番号でなければ false */
+function addGoal(agvId: string, value: string, timeSec: number, logs: SimulationLogs): boolean {
+  const goalPointId = toPointId(value);
+  if (goalPointId === null && value !== "-") return false;
+  logs.goals.push({ timeSec, agvId, goalPointId });
+  return true;
+}
+
+/** 文字をポイントの番号にする。整数でなければ null */
+const toPointId = (value: string): PointId | null => (/^\d+$/.test(value) ? Number(value) : null);
 
 /** AGVの状態を足す。知らない状態なら false */
 function addStatus(agvId: string, value: string, timeSec: number, logs: SimulationLogs): boolean {

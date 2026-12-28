@@ -1,27 +1,41 @@
-export interface PointDistance {
-  from: string;
-  to: string;
-  distanceMm: number;
+/** ポイントの番号（整数） */
+export type PointId = number;
+
+/**
+ * パネルの種類（FlowHubと同じ4つ）。
+ * normal = 通常、transfer = 受け渡し、standby = 待機、specialTransfer = 特殊消耗品の受け渡し
+ */
+export type PanelType = "normal" | "transfer" | "standby" | "specialTransfer";
+
+/** パネル1枚と、その上でAGVが止まれる位置 */
+export interface Point {
+  id: PointId;
+  panelType: PanelType;
 }
 
-export interface Equipment {
+/** 進める方向。aToB と bToA は一方通行、both は双方向 */
+export type EdgeDirection = "aToB" | "bToA" | "both";
+
+/** 隣り合う2つのポイントを結ぶ通路 */
+export interface Edge {
+  pointA: PointId;
+  pointB: PointId;
+  /** ポイントBから見た、ポイントAの角度（度）。マップの上（北）が0で、時計回り */
+  angleDeg: number;
+  distanceMm: number;
+  direction: EdgeDirection;
+}
+
+/** ワークを受け渡す場所 */
+export interface LoadPort {
   id: string;
-  pointId: string;
-  /** AGVが装置の上にいる位置から、受け渡し場所までの高さ */
+  pointId: PointId;
+  /** AGVがロードポートの上にいる位置から、受け渡し場所までの高さ */
   transferHeightMm: number;
 }
 
-/** pointDistances は隣同士だけ。距離がある組み合わせ = 通路 */
 export interface MapInfo {
-  pointIds: string[];
-  pointDistances: PointDistance[];
-  equipments: Equipment[];
-}
-
-/**
- * layout.json の形式。白いラインごとに、通るポイントのIDを順に書く。
- * right は左から右、down は上から下。間隔はAPIの距離から決まるので書かない
- */
-export interface LayoutFile {
-  lines: { direction: "right" | "down"; points: string[] }[];
+  points: Point[];
+  edges: Edge[];
+  loadPorts: LoadPort[];
 }

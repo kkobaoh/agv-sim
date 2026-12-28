@@ -24,9 +24,9 @@ it("止まったままのAGVは、渋滞時間のときだけポイントに出�
   expect(screen.queryByText(/停止したまま/)).toBeNull();
 });
 
-it("配置にない通路を警告する", () => {
-  render(<Stories.通路の書き忘れあり />);
-  expect(screen.getByRole("alert").textContent).toContain("104–105");
+it("つながらないポイントを警告する", () => {
+  render(<Stories.つながらないポイントあり />);
+  expect(screen.getByRole("alert").textContent).toContain("位置が決まらないポイント：999");
 });
 
 it("距離の矛盾を警告する", () => {

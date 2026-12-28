@@ -48,20 +48,39 @@
 
 ```json
 {
-  "pointIds": ["101", "102", "201"],
-  "pointDistances": [
-    { "from": "101", "to": "102", "distanceMm": 4000 },
-    { "from": "101", "to": "201", "distanceMm": 4000 }
+  "points": [
+    { "id": 101, "panelType": "normal" },
+    { "id": 102, "panelType": "transfer" },
+    { "id": 201, "panelType": "transfer" }
   ],
-  "equipments": [
-    { "id": "入庫棚", "pointId": "201", "transferHeightMm": 800 },
-    { "id": "装置1", "pointId": "102", "transferHeightMm": 1200 }
+  "edges": [
+    { "pointA": 101, "pointB": 102, "angleDeg": 270, "distanceMm": 4000, "direction": "aToB" },
+    { "pointA": 101, "pointB": 201, "angleDeg": 0, "distanceMm": 4000, "direction": "both" }
+  ],
+  "loadPorts": [
+    { "id": "入庫棚", "pointId": 201, "transferHeightMm": 800 },
+    { "id": "装置1", "pointId": 102, "transferHeightMm": 1200 }
   ]
 }
 ```
 
-- `pointDistances`：隣どうしだけ。書いた組み合わせが通路になります。向きは区別しないので、片方だけで足ります。
-- `transferHeightMm`：AGVが装置の上にいる位置から、受け渡し場所までの高さ。
+**`points`**：ポイント。`id` は整数です。`panelType` はパネルの種類で、床の描き方が変わります。
+
+| `panelType` | 種類 | 描き方 |
+|---|---|---|
+| `normal` | 通常 | 十字のライン |
+| `transfer` | 受け渡し | 四角い穴 |
+| `standby` | 待機 | 停止ライン |
+| `specialTransfer` | 特殊消耗品の受け渡し | 丸い穴 |
+
+**`edges`**：隣り合う2つのポイントを結ぶ通路。1本を1回だけ書きます。
+
+- `angleDeg`：**ポイントBから見た、ポイントAの角度**（度）。マップの上（北）が0で、時計回り。Aが右なら90、下なら180、左なら270。
+- `direction`：進める方向。`aToB`（AからBへの一方通行）、`bToA`（BからAへの一方通行）、`both`（双方向）。
+
+地図のポイントの位置は、角度と距離から計算します。一周して位置が合わないなどの矛盾は、画面に警告を出します。
+
+**`loadPorts`**：ワークを受け渡す場所。`transferHeightMm` は、AGVがその上にいる位置から、受け渡し場所までの高さです。
 
 ## 進捗（`GET progress`）
 
@@ -93,7 +112,7 @@
 ```
 
 - **日時**：シミュレーションの中の時刻。ミリ秒は省けます。**最初の行の日時を開始（0秒）とし**、そこからの差を経過時間にします。
-- **ID**：空白を入れられません。
+- **ID**：空白を入れられません。ポイントは整数です。
 - 読めない行は飛ばし、その数を結果の画面で警告します。
 - 終わりの時刻は、進捗の `elapsedSec` と、最後の行のうち遅いほうです。全台が止まったまま終わると最後の行が早くなるので、`elapsedSec` で補います。
 
@@ -103,7 +122,7 @@
 | `MOVE` | 着いたポイント | 移動して、ポイントに着いたとき（通過も含む）。**開始時の位置も、開始の時刻で出す** |
 | `ROTATE` | なし | その場での回転が **終わった** とき |
 | `STATUS` | `moving`（動作中。回転も含む）、`stopped`（停止中）、`charging`（充電中）、`transferring`（受け渡し中） | 状態が変わったとき |
-| `EQUIPMENT` | 下の表 | 装置から知らせが出たとき。IDは装置 |
+| `EQUIPMENT` | 下の表 | 装置から知らせが出たとき。IDは `loadPorts` の `id` |
 
 `EQUIPMENT` の値。向きは装置から見たものです。
 

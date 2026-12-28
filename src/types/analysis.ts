@@ -1,3 +1,5 @@
+import type { PointId } from "./map";
+
 export type Activity =
   | "loadedRun"
   | "emptyRun"
@@ -14,7 +16,7 @@ export interface AgvSegment {
   startSec: number;
   endSec: number;
   /** 直近に着いたポイント */
-  fromPointId: string;
+  fromPointId: PointId;
   activity: Activity;
   loaded: boolean;
 }
@@ -22,8 +24,8 @@ export interface AgvSegment {
 /** 隣のポイントへの移動1回分 */
 export interface Pass {
   agvId: string;
-  from: string;
-  to: string;
+  from: PointId;
+  to: PointId;
   arriveSec: number;
   /** 走行 + 渋滞の合計。旋回は含まない */
   travelSec: number;
@@ -34,14 +36,14 @@ export interface Pass {
 /** 次のポイントに着かないまま残った渋滞。どの通路へ進むはずだったかはログからわからない */
 export interface StuckStop {
   agvId: string;
-  pointId: string;
+  pointId: PointId;
   congestedSec: number;
 }
 
 /** 装置の知らせで完了を確かめた受け渡し1回分。kindはAGVから見た向き */
 export interface Transfer {
   agvId: string;
-  pointId: string;
+  pointId: PointId;
   kind: "pickup" | "dropoff";
   startSec: number;
   endSec: number;
@@ -58,8 +60,8 @@ export interface Timeline {
 
 export interface EdgeStat {
   key: string;
-  a: string;
-  b: string;
+  a: PointId;
+  b: PointId;
   passCount: number;
   congestedSec: number;
   delaySec: number;
@@ -67,7 +69,7 @@ export interface EdgeStat {
 
 /** ポイントに止まったままのAGVの渋滞 */
 export interface PointStat {
-  pointId: string;
+  pointId: PointId;
   congestedSec: number;
   agvIds: string[];
 }
@@ -82,7 +84,7 @@ export interface AgvStat {
 
 export interface EquipmentStat {
   equipmentId: string;
-  pointId: string;
+  pointId: PointId;
   /** 受け取り可能 → 受け渡し開始の待ち時間 */
   receiveWaitSec: number;
   /** 払い出し可能 → 受け渡し開始の待ち時間 */
@@ -94,8 +96,8 @@ export interface EquipmentStat {
 
 export interface Transport {
   agvId: string;
-  from: string;
-  to: string;
+  from: PointId;
+  to: PointId;
   pickedUpSec: number;
   droppedOffSec: number;
 }

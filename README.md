@@ -21,7 +21,6 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 - `src/api/` `SimulatorApi` がAPIの取り決め。`VITE_API_BASE` があればHTTP、なければモックを使う
 - `dev/stubApi.ts` HTTPのAPIの仮サーバー。通信の仕様は [docs/api.md](docs/api.md)
 - `src/pages/` 画面。HTMLごとに1つ（画面の切り替えはWebサーバに任せる）
-- `public/layout.json` 白いラインごとに、向き（right / down）と通るポイントのIDを書く。間隔はAPIの距離から決まる。表示専用
 
 ## 解析のルール
 
@@ -36,5 +35,5 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 ## 実際のマップに替えるとき
 
 1. [docs/api.md](docs/api.md) のAPIをバックエンドに作り、`.env.api` の `VITE_API_BASE` をそのURLにする
-2. `public/layout.json` に実際のラインを書く（間違いは画面に警告が出る）
+2. マップの角度と距離に矛盾がないか、結果画面の地図の警告で確かめる
 3. 台数の上限（`src/pages/setup/validateConfig.ts`）を見直す

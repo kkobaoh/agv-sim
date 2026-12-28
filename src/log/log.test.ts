@@ -19,8 +19,8 @@ describe("parseLogFile", () => {
   it("最初の行からの差を経過時間にする（日付をまたいでもよい）", () => {
     expect(parseLogFile(text, 0)).toEqual({
       endSec: 28,
-      moves: [{ timeSec: 0, agvId: "AGV1", pointId: "101" }, { timeSec: 12, agvId: "AGV1", pointId: "102" }],
-      goals: [{ timeSec: 0, agvId: "AGV1", goalPointId: "102" }, { timeSec: 28, agvId: "AGV1", goalPointId: null }],
+      moves: [{ timeSec: 0, agvId: "AGV1", pointId: 101 }, { timeSec: 12, agvId: "AGV1", pointId: 102 }],
+      goals: [{ timeSec: 0, agvId: "AGV1", goalPointId: 102 }, { timeSec: 28, agvId: "AGV1", goalPointId: null }],
       rotations: [{ timeSec: 4.5, agvId: "AGV1" }],
       statuses: [{ timeSec: 15, agvId: "AGV1", status: "transferring" }],
       equipmentEvents: [{ timeSec: 28, equipmentId: "装置1", type: "workHandedOver" }],
@@ -38,10 +38,10 @@ describe("parseLogFile", () => {
   });
 
   it("読めない行は飛ばし、数と最初の行を知らせる", () => {
-    const broken = `${text}こわれた行\n2026-12-29 00:00:20 STATUS AGV1 flying\n2026-12-29 00:00:21 MOVE AGV1\n`;
+    const broken = `${text}こわれた行\n2026-12-29 00:00:20 STATUS AGV1 flying\n2026-12-29 00:00:21 MOVE AGV1 P1\n2026-12-29 00:00:22 MOVE AGV1\n`;
     const logs = parseLogFile(broken, 0);
     expect(logs.moves).toHaveLength(2);
-    expect(logs.warnings).toEqual(["ログに読めない行が3行あります（最初の行：こわれた行）"]);
+    expect(logs.warnings).toEqual(["ログに読めない行が4行あります（最初の行：こわれた行）"]);
     expect(analyzeLogs(logs, createMockMap(1), DEFAULT_CONFIG).warnings).toContain(logs.warnings[0]);
   });
 

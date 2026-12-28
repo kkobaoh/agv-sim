@@ -1,6 +1,6 @@
 import type { Activity, AgvSegment, Timeline } from "../types/analysis";
 import type { MoveLog, GoalLog, RotationLog, SimulationLogs, StatusLog } from "../types/log";
-import type { Equipment } from "../types/map";
+import type { LoadPort, PointId } from "../types/map";
 import { classifyActivity, type AgvSituation } from "./classifyActivity";
 import { findHandover, toHandovers, type Handover } from "./handover";
 
@@ -10,11 +10,11 @@ type AgvLog = MoveLog | RotationLog | GoalLog | StatusLog;
  * 瞬間のログを「区間」に変換する。以降の集計はすべてこの結果を使う。
  * AGVはワークを持たない状態から始まるものとし、ワークの有無は装置の知らせで決める。
  */
-export function buildTimeline(logs: SimulationLogs, equipments: Equipment[]): Timeline {
+export function buildTimeline(logs: SimulationLogs, loadPorts: LoadPort[]): Timeline {
   const timeline: Timeline = {
     endSec: logs.endSec, segments: [], passes: [], stuckStops: [], transfers: [], warnings: [],
   };
-  const handovers = toHandovers(logs.equipmentEvents, equipments);
+  const handovers = toHandovers(logs.equipmentEvents, loadPorts);
   // 同じ時刻のログは、この並び順（移動 → 回転 → 目的地 → 状態）で処理する
   const all: AgvLog[] = [...logs.moves, ...logs.rotations, ...logs.goals, ...logs.statuses];
   all.sort((a, b) => a.timeSec - b.timeSec);
@@ -29,7 +29,7 @@ export function buildTimeline(logs: SimulationLogs, equipments: Equipment[]): Ti
 /** ある時点のAGVの状態 */
 interface AgvState extends Omit<AgvSituation, "currentPointId"> {
   /** null = 最初の移動ログがまだで、位置が不明 */
-  currentPointId: string | null;
+  currentPointId: PointId | null;
   statusSinceSec: number;
 }
 

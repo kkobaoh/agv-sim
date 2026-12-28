@@ -14,7 +14,6 @@ const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("fetch", async () => new Response('{"lines":[]}'));
   vi.spyOn(simulatorApi, "getConfig").mockResolvedValue(DEFAULT_CONFIG);
   vi.spyOn(simulatorApi, "getMap").mockResolvedValue(createMockMap(1));
   vi.spyOn(simulatorApi, "getLogFile").mockResolvedValue(formatLogFile(simulate({ ...DEFAULT_CONFIG, durationMin: 5 }), 0));
@@ -22,7 +21,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

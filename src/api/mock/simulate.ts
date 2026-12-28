@@ -1,5 +1,6 @@
 import { standardTransferSec } from "../../analysis/equipmentStats";
 import type { AgvStatus, SimulationLogs } from "../../types/log";
+import type { PointId } from "../../types/map";
 import type { SimulationConfig } from "../../types/simulation";
 import { createMockMap, headingOf, homeOf, ROUTES, STOCKER_IN, STOCKER_OUT } from "./mockMap";
 
@@ -9,17 +10,17 @@ import { createMockMap, headingOf, homeOf, ROUTES, STOCKER_IN, STOCKER_OUT } fro
  */
 interface Agv {
   id: string;
-  home: string;
-  point: string;
-  next: string | null;
+  home: PointId;
+  point: PointId;
+  next: PointId | null;
   remainingMm: number;
   heading: number;
   /** 旋回が終わる時刻。旋回中でなければnull */
   turnUntil: number | null;
-  goal: string | null;
+  goal: PointId | null;
   status: AgvStatus;
   /** これから行く受け渡し先。空なら仕事なし */
-  stops: string[];
+  stops: PointId[];
   waitUntil: number;
 }
 
@@ -34,10 +35,10 @@ export function simulate(config: SimulationConfig): SimulationLogs {
   const logs: SimulationLogs = { endSec, goals: [], moves: [], rotations: [], statuses: [], equipmentEvents: [], warnings: [] };
   const random = createRandom(42);
   const routes = createRouter();
-  const equipmentAt = new Map(map.equipments.map((e) => [e.pointId, e]));
-  const occupied = new Set<string>();
-  const jobs: string[][] = [];
-  const timers = map.equipments.slice(2).map((e, i) => ({ equipment: e, at: i * 25, type: "receiveReady" as const as "receiveReady" | "unloadReady" }));
+  const loadPortAt = new Map(map.loadPorts.map((p) => [p.pointId, p]));
+  const occupied = new Set<PointId>();
+  const jobs: PointId[][] = [];
+  const timers = map.loadPorts.slice(2).map((p, i) => ({ loadPort: p, at: i * 25, type: "receiveReady" as const as "receiveReady" | "unloadReady" }));
 
   const agvs: Agv[] = Array.from({ length: config.agvCount }, (_, i) => {
     const home = homeOf(i);
@@ -49,7 +50,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
   });
 
   /** 目的地を変え、変わったときだけログに残す */
-  const setGoal = (a: Agv, goal: string | null, t: number) => {
+  const setGoal = (a: Agv, goal: PointId | null, t: number) => {
     if (a.goal === goal) return;
     a.goal = goal;
     logs.goals.push({ timeSec: t, agvId: a.id, goalPointId: goal });
@@ -66,8 +67,8 @@ export function simulate(config: SimulationConfig): SimulationLogs {
       const timer = timers[i]!;
       if (timer.at > t) continue;
       timers.splice(i, 1);
-      logs.equipmentEvents.push({ timeSec: t, equipmentId: timer.equipment.id, type: timer.type });
-      const point = timer.equipment.pointId;
+      logs.equipmentEvents.push({ timeSec: t, equipmentId: timer.loadPort.id, type: timer.type });
+      const point = timer.loadPort.pointId;
       jobs.push(timer.type === "receiveReady" ? [STOCKER_IN, point] : [point, STOCKER_OUT]);
     }
 
@@ -146,22 +147,22 @@ export function simulate(config: SimulationConfig): SimulationLogs {
 
   /** 受け渡しを始める */
   function beginTransfer(a: Agv, t: number): void {
-    const equipment = equipmentAt.get(a.point)!;
+    const loadPort = loadPortAt.get(a.point)!;
     setStatus(a, "transferring", t);
-    a.waitUntil = t + Math.ceil(standardTransferSec(equipment.transferHeightMm, config)) + Math.floor(random() * 5);
+    a.waitUntil = t + Math.ceil(standardTransferSec(loadPort.transferHeightMm, config)) + Math.floor(random() * 5);
   }
 
   /** 受け渡しを終え、装置の次の知らせを予約して、次の目的地へ向かわせる */
   function finishTransfer(a: Agv, t: number): void {
-    const equipment = equipmentAt.get(a.point)!;
+    const loadPort = loadPortAt.get(a.point)!;
     a.stops.shift();
     const received = a.stops.length === 0; // 搬送の最後 = 装置へワークを渡した
     logs.equipmentEvents.push({
-      timeSec: t, equipmentId: equipment.id, type: received ? "workReceived" : "workHandedOver",
+      timeSec: t, equipmentId: loadPort.id, type: received ? "workReceived" : "workHandedOver",
     });
     if (a.point !== STOCKER_IN && a.point !== STOCKER_OUT) {
       timers.push({
-        equipment,
+        loadPort,
         at: received ? t + PROCESS_SEC + Math.floor(random() * 60) : t + 10,
         type: received ? "unloadReady" : "receiveReady",
       });
@@ -184,9 +185,9 @@ function createRouter() {
   const points = [...new Set(ROUTES.flatMap((r) => [r.from, r.to]))];
   const length = new Map(ROUTES.map((r) => [`${r.from}>${r.to}`, r.distanceMm]));
   const cost = new Map<string, number>();
-  const via = new Map<string, string>();
+  const via = new Map<string, PointId>();
   /** aからbまでの道のり。行けなければ無限大 */
-  const get = (a: string, b: string) => (a === b ? 0 : (cost.get(`${a}>${b}`) ?? Infinity));
+  const get = (a: PointId, b: PointId) => (a === b ? 0 : (cost.get(`${a}>${b}`) ?? Infinity));
   for (const r of ROUTES) {
     cost.set(`${r.from}>${r.to}`, r.distanceMm);
     via.set(`${r.from}>${r.to}`, r.to);
@@ -200,7 +201,7 @@ function createRouter() {
         }
   return {
     distance: get,
-    next: (from: string, goal: string) => via.get(`${from}>${goal}`)!,
-    edgeLength: (from: string, to: string) => length.get(`${from}>${to}`)!,
+    next: (from: PointId, goal: PointId) => via.get(`${from}>${goal}`)!,
+    edgeLength: (from: PointId, to: PointId) => length.get(`${from}>${to}`)!,
   };
 }

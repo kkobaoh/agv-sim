@@ -1,6 +1,6 @@
 import { edgeKey } from "../analysis/edgeStats";
-import type { PointDistance } from "../types/map";
-import { PANEL_SIZE, type DrawEdge, type DrawPoint, type DrawRect } from "./geometry";
+import type { MapInfo, PanelType, PointId } from "../types/map";
+import { PANEL_SIZE, type DrawEdge, type DrawPoint, type DrawRect, type PointPositions } from "./geometry";
 
 type Side = "up" | "down" | "left" | "right";
 
@@ -14,25 +14,33 @@ interface Neighbor {
 
 /** ポイントごとの床のパネル */
 export interface Tile extends DrawRect {
-  id: string;
+  id: PointId;
+  panelType: PanelType;
+  hasLoadPort: boolean;
   /** ポイントの位置。隣との間隔が不揃いなら、四角の真ん中とは限らない */
   center: DrawPoint;
   neighbors: Neighbor[];
 }
 
-/** ポイントごとに床のパネルを作る。隣との真ん中までを1枚とし、すき間を空けない */
-export function pointTiles(positions: Map<string, DrawPoint>, distances: PointDistance[]): Tile[] {
-  const passageKeys = new Set(distances.map((d) => edgeKey(d.from, d.to)));
-  return [...positions].map(([id, center]) => createTile(id, center, findNeighbors(id, positions, passageKeys)));
+/** ポイントごとに床のパネルを作る。位置が決まらないポイントは出さない。隣との真ん中までを1枚とし、すき間を空けない */
+export function pointTiles({ points, edges, loadPorts }: MapInfo, positions: PointPositions): Tile[] {
+  const passageKeys = new Set(edges.map((e) => edgeKey(e.pointA, e.pointB)));
+  return points.flatMap(({ id, panelType }) => {
+    const center = positions.get(id);
+    if (!center) return [];
+    const neighbors = findNeighbors(id, center, positions, passageKeys);
+    const hasLoadPort = loadPorts.some((p) => p.pointId === id);
+    return [{ id, panelType, hasLoadPort, center, neighbors, ...tileRect(center, neighbors) }];
+  });
 }
 
 /** 隣までの距離から、パネル1枚の大きさを決める */
-function createTile(id: string, center: DrawPoint, neighbors: Neighbor[]): Tile {
+function tileRect(center: DrawPoint, neighbors: Neighbor[]): DrawRect {
   const up = lengthToward("up", neighbors);
   const down = lengthToward("down", neighbors);
   const left = lengthToward("left", neighbors);
   const right = lengthToward("right", neighbors);
-  return { id, center, neighbors, x: center.x - left, y: center.y - up, width: left + right, height: up + down };
+  return { x: center.x - left, y: center.y - up, width: left + right, height: up + down };
 }
 
 /** ポイントからパネルの端までの長さ。通路のない隣とは、重ならないところまでにする */
@@ -44,8 +52,9 @@ function lengthToward(side: Side, neighbors: Neighbor[]): number {
 }
 
 /** 通路でつながっているか、上下左右にまっすぐ並んでいるポイントを集める */
-function findNeighbors(id: string, positions: Map<string, DrawPoint>, passageKeys: Set<string>): Neighbor[] {
-  const center = positions.get(id)!;
+function findNeighbors(
+  id: PointId, center: DrawPoint, positions: PointPositions, passageKeys: Set<string>,
+): Neighbor[] {
   return [...positions]
     .filter(([otherId]) => otherId !== id)
     .map(([otherId, other]) => ({ ...directionTo(center, other), hasPassage: passageKeys.has(edgeKey(id, otherId)) }))
@@ -62,14 +71,20 @@ function directionTo(from: DrawPoint, to: DrawPoint): { side: Side; distance: nu
   return { side: dy > 0 ? "down" : "up", distance: Math.abs(dy), offLine: Math.abs(dx) };
 }
 
-/** パネルの中に引く白いライン。受け渡しは穴を描くので引かない。行き止まりは停止ライン、ほかは十字 */
-export function tileLines(tile: Tile, isTransfer: boolean): DrawEdge[] {
-  if (isTransfer) return [];
-  const connected = tile.neighbors.filter((n) => n.hasPassage);
-  return connected.length === 1 ? [stopLine(tile, connected[0]!.side)] : crossLines(tile);
+/** パネルの種類ごとの白いライン。通常は十字、待機は停止ライン。受け渡しは穴を描くので引かない */
+export function tileLines(tile: Tile): DrawEdge[] {
+  switch (tile.panelType) {
+    case "normal":
+      return crossLines(tile);
+    case "standby":
+      return [stopLine(tile, tile.neighbors.find((n) => n.hasPassage)?.side ?? "up")];
+    case "transfer":
+    case "specialTransfer":
+      return [];
+  }
 }
 
-/** 行き止まりの停止ライン。通路が来る向きと直角に引く */
+/** 待機パネルの停止ライン。通路が来る向きと直角に引く */
 function stopLine({ id, center }: Tile, passageSide: Side): DrawEdge {
   const half = PANEL_SIZE / 4;
   if (passageSide === "up" || passageSide === "down") {

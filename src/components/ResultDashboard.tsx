@@ -1,6 +1,6 @@
 import { FactoryHeatmap } from "../map/FactoryHeatmap";
 import type { Analysis } from "../types/analysis";
-import type { LayoutFile, MapInfo } from "../types/map";
+import type { MapInfo } from "../types/map";
 import { AgvActivityChart } from "./AgvActivityChart";
 import { EquipmentTable } from "./EquipmentTable";
 import { KpiRow } from "./KpiRow";
@@ -11,11 +11,10 @@ import { TransportTable } from "./TransportTable";
 interface Props {
   analysis: Analysis;
   map: MapInfo;
-  layout: LayoutFile;
 }
 
 /** 解析の結果をすべて並べる */
-export function ResultDashboard({ analysis, map, layout }: Props) {
+export function ResultDashboard({ analysis, map }: Props) {
   return (
     <>
       {analysis.warnings.length > 0 && (
@@ -31,7 +30,7 @@ export function ResultDashboard({ analysis, map, layout }: Props) {
         <Panel title="AGV別の時間の内訳"><AgvActivityChart agvs={analysis.agvs} /></Panel>
         <Panel title="完了件数の推移"><ThroughputChart transports={analysis.transports} endSec={analysis.endSec} /></Panel>
       </div>
-      <Panel title="通路のヒートマップ"><FactoryHeatmap map={map} layout={layout} edges={analysis.edges} points={analysis.points} /></Panel>
+      <Panel title="通路のヒートマップ"><FactoryHeatmap map={map} edges={analysis.edges} points={analysis.points} /></Panel>
       <Panel title="装置の待ち時間"><EquipmentTable equipments={analysis.equipments} /></Panel>
       <Panel title="搬送履歴"><TransportTable transports={analysis.transports} /></Panel>
     </>

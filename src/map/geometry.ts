@@ -1,8 +1,10 @@
 import { edgeKey } from "../analysis/edgeStats";
-import type { PointDistance } from "../types/map";
+import type { Edge, PointId } from "../types/map";
 import type { PointLayout } from "./buildLayout";
 
 export interface DrawPoint { x: number; y: number }
+/** 地図の上での、ポイントの位置 */
+export type PointPositions = Map<PointId, DrawPoint>;
 export interface DrawRect { x: number; y: number; width: number; height: number }
 export interface DrawEdge { key: string; x1: number; y1: number; x2: number; y2: number }
 
@@ -12,24 +14,24 @@ export const PANEL_SIZE = 100;
 const MARGIN = 25;
 
 /** 工場の寸法（mm）をSVGの座標に変換する。縮尺は全体で一定 */
-export function pointPositions(layout: PointLayout, distances: PointDistance[]): Map<string, DrawPoint> {
-  const scale = PANEL_SIZE / typicalDistance(distances);
+export function pointPositions(layout: PointLayout, edges: Edge[]): PointPositions {
+  const scale = PANEL_SIZE / typicalDistance(edges);
   return new Map([...layout].map(([id, p]) => [id, { x: p.x * scale, y: p.y * scale }]));
 }
 
 /** 標準的なポイント間隔（中央値、mm） */
-function typicalDistance(distances: PointDistance[]): number {
-  const sorted = distances.map((d) => d.distanceMm).sort((a, b) => a - b);
+function typicalDistance(edges: Edge[]): number {
+  const sorted = edges.map((e) => e.distanceMm).sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? PANEL_SIZE;
 }
 
 /** 通路を線にする。両端の位置が決まっている通路だけを返す */
-export function edgeLines(distances: PointDistance[], positions: Map<string, DrawPoint>): DrawEdge[] {
-  return distances.flatMap((d) => {
-    const from = positions.get(d.from);
-    const to = positions.get(d.to);
-    if (!from || !to) return [];
-    return [{ key: edgeKey(d.from, d.to), x1: from.x, y1: from.y, x2: to.x, y2: to.y }];
+export function edgeLines(edges: Edge[], positions: PointPositions): DrawEdge[] {
+  return edges.flatMap(({ pointA, pointB }) => {
+    const a = positions.get(pointA);
+    const b = positions.get(pointB);
+    if (!a || !b) return [];
+    return [{ key: edgeKey(pointA, pointB), x1: a.x, y1: a.y, x2: b.x, y2: b.y }];
   });
 }
 

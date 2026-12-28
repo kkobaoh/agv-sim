@@ -29,7 +29,7 @@ describe("simulate", () => {
 it("装置の知らせは、すべてAGVの受け渡しと対応する", () => {
   const logs = simulate(DEFAULT_CONFIG);
   const count = (type: string) => logs.equipmentEvents.filter((e) => e.type === type).length;
-  const { transfers, warnings } = buildTimeline(logs, createMockMap(DEFAULT_CONFIG.equipmentCount).equipments);
+  const { transfers, warnings } = buildTimeline(logs, createMockMap(DEFAULT_CONFIG.equipmentCount).loadPorts);
   expect(warnings).toEqual([]);
   expect(count("workHandedOver")).toBe(transfers.filter((t) => t.kind === "pickup").length);
   expect(count("workReceived")).toBe(transfers.filter((t) => t.kind === "dropoff").length);
