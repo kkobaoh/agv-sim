@@ -13,11 +13,16 @@ npm run build            # dist/ に出力。中身をIISに置けば動く（�
 npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ先は .env.api）
 ```
 
+## 結果ファイル
+
+結果画面の「結果をダウンロード」で、設定・マップ・進捗・`.log` の中身を1つのJSONファイルに保存する。「結果ファイルを開く」で選ぶと、APIなしで同じ結果画面を出す。解析の結果は入れず、開くたびにログから計算し直す。
+
 ## 構成
 
 - `src/log/` `.log` ファイルの読み取り。日時を、開始からの経過時間に直す。書式は仮のもの
 - `src/analysis/` ログの解析。Reactに依存しない純粋関数
 - `src/map/` ヒートマップ。`buildFloor.ts` が床の形、`heatPlaces.ts` が色と値を計算し、`layers/` は描くだけ。色と比率は FlowHub のマップに合わせる
+- `src/resultFile/` 結果ファイルの書き出しと読み取り。外から来たファイルは形を確かめてから使う
 - `src/api/` `SimulatorApi` がAPIの取り決め。`VITE_API_BASE` があればHTTP、なければモックを使う
 - `dev/stubApi.ts` HTTPのAPIの仮サーバー。通信の仕様は [docs/api.md](docs/api.md)
 - `src/pages/` 画面。HTMLごとに1つ（画面の切り替えはWebサーバに任せる）

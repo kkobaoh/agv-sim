@@ -1,6 +1,4 @@
 import { simulatorApi } from "../api";
-import { parseLogFile } from "../log/parseLogFile";
-import type { SimulationLogs } from "../types/log";
 import type { MapInfo } from "../types/map";
 import type { SimulationConfig, SimulationProgress } from "../types/simulation";
 
@@ -12,10 +10,11 @@ interface RunSetup {
   map: MapInfo;
 }
 
-/** 画面に出すのに必要な、実行の情報すべて */
+/** 画面に出すのに必要な、実行の情報すべて。結果ファイルにも、これをそのまま入れる */
 export interface RunData extends RunSetup {
   progress: SimulationProgress;
-  logs: SimulationLogs;
+  /** .log の中身 */
+  logText: string;
 }
 
 interface Listener {
@@ -55,10 +54,10 @@ async function fetchSetup(runId: string): Promise<RunSetup> {
 }
 
 /** 今の進捗とログ。進捗を先に取るので、完了と分かった後のログは必ず最後まで揃っている */
-async function fetchCurrent(runId: string): Promise<{ progress: SimulationProgress; logs: SimulationLogs }> {
+async function fetchCurrent(runId: string): Promise<{ progress: SimulationProgress; logText: string }> {
   const progress = await simulatorApi.getProgress(runId);
-  const text = await simulatorApi.getLogFile(runId);
-  return { progress, logs: parseLogFile(text, progress.elapsedSec) };
+  const logText = await simulatorApi.getLogFile(runId);
+  return { progress, logText };
 }
 
 /** 指定した時間だけ待つ */
