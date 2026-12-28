@@ -1,5 +1,5 @@
 import type { AgvSegment, EquipmentStat, Timeline, Transfer } from "../types/analysis";
-import type { EquipmentEvent } from "../types/log";
+import type { EquipmentLog } from "../types/log";
 import type { LoadPort } from "../types/map";
 
 export interface TransferSpec {
@@ -23,7 +23,7 @@ interface TransferRequest {
 
 /** 装置ごとの待ち時間と受け渡しの遅れを集計する。openRequests は、まだAGVが来ていない知らせの数 */
 export function equipmentStats(
-  timeline: Timeline, events: EquipmentEvent[], loadPorts: LoadPort[], spec: TransferSpec,
+  timeline: Timeline, events: EquipmentLog[], loadPorts: LoadPort[], spec: TransferSpec,
 ): { equipments: EquipmentStat[]; openRequests: number; warnings: string[] } {
   const requests = loadPorts.flatMap((loadPort) => findRequests(loadPort, events, timeline));
   return {
@@ -45,7 +45,7 @@ export function equipmentStats(
 }
 
 /** 装置の知らせごとに、そのあと最初に始まった受け渡しを探す */
-function findRequests(loadPort: LoadPort, events: EquipmentEvent[], timeline: Timeline): TransferRequest[] {
+function findRequests(loadPort: LoadPort, events: EquipmentLog[], timeline: Timeline): TransferRequest[] {
   // 実行中の受け渡しも「開始済み」として扱うため、区間から開始時刻を取る
   const transfers = timeline.segments
     .filter((s) => s.activity === "transferring" && s.fromPointId === loadPort.pointId)

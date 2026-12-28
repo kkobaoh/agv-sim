@@ -1,23 +1,27 @@
-import type { SimulationLogs } from "../types/log";
+import type { LogEntry, SimulationLogs } from "../types/log";
 
-/** モックのログを .log の書式にする。parseLogFile の逆。endSec までの行だけを、時刻の順に書く */
+/** モックのログを .log の書式にする。parseLogFile の逆。endSec までの行だけを書く */
 export function formatLogFile(logs: SimulationLogs, startedAt: number): string {
-  return toRecords(logs)
+  return logs.entries
     .filter(({ timeSec }) => timeSec <= logs.endSec)
-    .sort((a, b) => a.timeSec - b.timeSec)
-    .map(({ timeSec, text }) => `${formatTimestamp(startedAt + timeSec * 1000)} ${text}\n`)
+    .map((entry) => `${formatTimestamp(startedAt + entry.timeSec * 1000)} ${formatEntry(entry)}\n`)
     .join("");
 }
 
-/** 日時より後ろの部分を、種類ごとに作る */
-function toRecords(logs: SimulationLogs): { timeSec: number; text: string }[] {
-  return [
-    ...logs.moves.map((l) => ({ timeSec: l.timeSec, text: `MOVE ${l.agvId} ${l.pointId}` })),
-    ...logs.rotations.map((l) => ({ timeSec: l.timeSec, text: `ROTATE ${l.agvId}` })),
-    ...logs.goals.map((l) => ({ timeSec: l.timeSec, text: `GOAL ${l.agvId} ${l.goalPointId ?? "-"}` })),
-    ...logs.statuses.map((l) => ({ timeSec: l.timeSec, text: `STATUS ${l.agvId} ${l.status}` })),
-    ...logs.equipmentEvents.map((l) => ({ timeSec: l.timeSec, text: `EQUIPMENT ${l.equipmentId} ${l.type}` })),
-  ];
+/** 日時より後ろの「種類 ID 値」 */
+function formatEntry(entry: LogEntry): string {
+  switch (entry.kind) {
+    case "move":
+      return `MOVE ${entry.agvId} ${entry.pointId}`;
+    case "rotate":
+      return `ROTATE ${entry.agvId}`;
+    case "goal":
+      return `GOAL ${entry.agvId} ${entry.goalPointId ?? "-"}`;
+    case "status":
+      return `STATUS ${entry.agvId} ${entry.status}`;
+    case "equipment":
+      return `EQUIPMENT ${entry.equipmentId} ${entry.type}`;
+  }
 }
 
 /** 「2026-12-28 09:00:00.000」の形（協定世界時） */

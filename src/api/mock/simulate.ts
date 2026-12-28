@@ -32,7 +32,7 @@ const TURN_SEC_PER_90 = 4;
 export function simulate(config: SimulationConfig): SimulationLogs {
   const endSec = config.durationMin * 60;
   const map = createMockMap(config.equipmentCount);
-  const logs: SimulationLogs = { endSec, goals: [], moves: [], rotations: [], statuses: [], equipmentEvents: [], warnings: [] };
+  const logs: SimulationLogs = { entries: [], endSec, warnings: [] };
   const random = createRandom(42);
   const routes = createRouter();
   const loadPortAt = new Map(map.loadPorts.map((p) => [p.pointId, p]));
@@ -44,8 +44,8 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     const home = homeOf(i);
     const id = `AGV${i + 1}`;
     occupied.add(home);
-    logs.moves.push({ timeSec: 0, agvId: id, pointId: home });
-    logs.statuses.push({ timeSec: 0, agvId: id, status: "stopped" });
+    logs.entries.push({ kind: "move", timeSec: 0, agvId: id, pointId: home });
+    logs.entries.push({ kind: "status", timeSec: 0, agvId: id, status: "stopped" });
     return { id, home, point: home, next: null, remainingMm: 0, heading: 0, turnUntil: null, goal: null, status: "stopped", stops: [], waitUntil: 0 };
   });
 
@@ -53,13 +53,13 @@ export function simulate(config: SimulationConfig): SimulationLogs {
   const setGoal = (a: Agv, goal: PointId | null, t: number) => {
     if (a.goal === goal) return;
     a.goal = goal;
-    logs.goals.push({ timeSec: t, agvId: a.id, goalPointId: goal });
+    logs.entries.push({ kind: "goal", timeSec: t, agvId: a.id, goalPointId: goal });
   };
   /** 状態を変え、変わったときだけログに残す */
   const setStatus = (a: Agv, status: AgvStatus, t: number) => {
     if (a.status === status) return;
     a.status = status;
-    logs.statuses.push({ timeSec: t, agvId: a.id, status });
+    logs.entries.push({ kind: "status", timeSec: t, agvId: a.id, status });
   };
 
   for (let t = 0; t < endSec; t++) {
@@ -67,7 +67,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
       const timer = timers[i]!;
       if (timer.at > t) continue;
       timers.splice(i, 1);
-      logs.equipmentEvents.push({ timeSec: t, equipmentId: timer.loadPort.id, type: timer.type });
+      logs.entries.push({ kind: "equipment", timeSec: t, equipmentId: timer.loadPort.id, type: timer.type });
       const point = timer.loadPort.pointId;
       jobs.push(timer.type === "receiveReady" ? [STOCKER_IN, point] : [point, STOCKER_OUT]);
     }
@@ -91,7 +91,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     if (a.next) {
       if (a.turnUntil !== null) {
         if (t < a.turnUntil) return;
-        logs.rotations.push({ timeSec: t, agvId: a.id });
+        logs.entries.push({ kind: "rotate", timeSec: t, agvId: a.id });
         a.turnUntil = null;
         return;
       }
@@ -100,7 +100,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
       occupied.delete(a.point);
       a.point = a.next;
       a.next = null;
-      logs.moves.push({ timeSec: t, agvId: a.id, pointId: a.point });
+      logs.entries.push({ kind: "move", timeSec: t, agvId: a.id, pointId: a.point });
       if (a.point === a.goal) arriveAtGoal(a, t);
     }
     // 走行中に仕事が決まり、すでに目的地にいる場合
@@ -157,8 +157,8 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     const loadPort = loadPortAt.get(a.point)!;
     a.stops.shift();
     const received = a.stops.length === 0; // 搬送の最後 = 装置へワークを渡した
-    logs.equipmentEvents.push({
-      timeSec: t, equipmentId: loadPort.id, type: received ? "workReceived" : "workHandedOver",
+    logs.entries.push({
+      kind: "equipment", timeSec: t, equipmentId: loadPort.id, type: received ? "workReceived" : "workHandedOver",
     });
     if (a.point !== STOCKER_IN && a.point !== STOCKER_OUT) {
       timers.push({

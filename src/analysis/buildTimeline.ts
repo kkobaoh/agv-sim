@@ -1,10 +1,9 @@
 import type { Activity, AgvSegment, Timeline } from "../types/analysis";
-import type { MoveLog, GoalLog, RotationLog, SimulationLogs, StatusLog } from "../types/log";
+import { entriesOf } from "../log/entriesOf";
+import type { AgvLog, MoveLog, SimulationLogs } from "../types/log";
 import type { LoadPort, PointId } from "../types/map";
 import { classifyActivity, type AgvSituation } from "./classifyActivity";
 import { findHandover, toHandovers, type Handover } from "./handover";
-
-type AgvLog = MoveLog | RotationLog | GoalLog | StatusLog;
 
 /**
  * 瞬間のログを「区間」に変換する。以降の集計はすべてこの結果を使う。
@@ -14,14 +13,11 @@ export function buildTimeline(logs: SimulationLogs, loadPorts: LoadPort[]): Time
   const timeline: Timeline = {
     endSec: logs.endSec, segments: [], passes: [], stuckStops: [], transfers: [], warnings: [],
   };
-  const handovers = toHandovers(logs.equipmentEvents, loadPorts);
-  // 同じ時刻のログは、この並び順（移動 → 回転 → 目的地 → 状態）で処理する
-  const all: AgvLog[] = [...logs.moves, ...logs.rotations, ...logs.goals, ...logs.statuses];
-  all.sort((a, b) => a.timeSec - b.timeSec);
-
-  const agvIds = [...new Set(logs.moves.map((l) => l.agvId))].sort();
+  const handovers = toHandovers(entriesOf(logs.entries, "equipment"), loadPorts);
+  const agvLogs = logs.entries.filter((entry) => entry.kind !== "equipment");
+  const agvIds = [...new Set(entriesOf(logs.entries, "move").map((l) => l.agvId))].sort();
   for (const agvId of agvIds) {
-    trackAgv(agvId, all.filter((l) => l.agvId === agvId), handovers, timeline);
+    trackAgv(agvId, agvLogs.filter((l) => l.agvId === agvId), handovers, timeline);
   }
   return timeline;
 }
@@ -43,11 +39,11 @@ function trackAgv(agvId: string, logs: AgvLog[], handovers: Handover[], timeline
   let sinceArrival: AgvSegment[] = []; // 直近のポイントに着いてからの区間
 
   logs.forEach((log, i) => {
-    if ("pointId" in log) {
+    if (log.kind === "move") {
       recordArrival(log, state, sinceArrival, timeline);
       sinceArrival = [];
     }
-    if (isRotation(log)) markTurning(sinceArrival);
+    if (log.kind === "rotate") markTurning(sinceArrival);
     if (finishesTransfer(state, log)) state = finishTransfer(log, state, handovers, timeline);
 
     state = nextState(state, log);
@@ -58,20 +54,22 @@ function trackAgv(agvId: string, logs: AgvLog[], handovers: Handover[], timeline
 
 /** ログを1件反映した、次の状態を返す */
 function nextState(state: AgvState, log: AgvLog): AgvState {
-  if ("pointId" in log) return { ...state, currentPointId: log.pointId };
-  if ("goalPointId" in log) return { ...state, goalPointId: log.goalPointId };
-  if (!("status" in log) || log.status === state.status) return state;
-  return { ...state, status: log.status, statusSinceSec: log.timeSec };
-}
-
-/** 回転のログか。回転には、時刻とAGVのほかに項目がない */
-function isRotation(log: AgvLog): boolean {
-  return !("pointId" in log || "goalPointId" in log || "status" in log);
+  switch (log.kind) {
+    case "move":
+      return { ...state, currentPointId: log.pointId };
+    case "goal":
+      return { ...state, goalPointId: log.goalPointId };
+    case "status":
+      if (log.status === state.status) return state;
+      return { ...state, status: log.status, statusSinceSec: log.timeSec };
+    case "rotate":
+      return state;
+  }
 }
 
 /** このログで受け渡しが終わるか */
 function finishesTransfer(state: AgvState, log: AgvLog): boolean {
-  return state.status === "transferring" && "status" in log && log.status !== "transferring";
+  return state.status === "transferring" && log.kind === "status" && log.status !== "transferring";
 }
 
 /** 同じ状態が続いた時間を区間にする。位置が不明なときと、長さが0のときは作らない */

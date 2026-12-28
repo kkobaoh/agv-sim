@@ -1,4 +1,4 @@
-import type { EquipmentEvent } from "../types/log";
+import type { EquipmentLog } from "../types/log";
 import type { LoadPort, PointId } from "../types/map";
 
 /** 装置が知らせた、ワークの受け渡しの完了 */
@@ -10,7 +10,7 @@ export interface Handover {
 }
 
 /** 装置のイベントから、受け渡しの完了だけを取り出し、ロードポートのあるポイントを付ける */
-export function toHandovers(events: EquipmentEvent[], loadPorts: LoadPort[]): Handover[] {
+export function toHandovers(events: EquipmentLog[], loadPorts: LoadPort[]): Handover[] {
   const pointOf = new Map(loadPorts.map((p) => [p.id, p.pointId]));
   return events.flatMap(({ equipmentId, timeSec, type }) => {
     const pointId = pointOf.get(equipmentId);

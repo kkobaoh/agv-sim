@@ -18,12 +18,16 @@ const text = `2026-12-28 23:59:50.000 MOVE AGV1 101
 describe("parseLogFile", () => {
   it("最初の行からの差を経過時間にする（日付をまたいでもよい）", () => {
     expect(parseLogFile(text, 0)).toEqual({
+      entries: [
+        { kind: "move", timeSec: 0, agvId: "AGV1", pointId: 101 },
+        { kind: "goal", timeSec: 0, agvId: "AGV1", goalPointId: 102 },
+        { kind: "rotate", timeSec: 4.5, agvId: "AGV1" },
+        { kind: "move", timeSec: 12, agvId: "AGV1", pointId: 102 },
+        { kind: "status", timeSec: 15, agvId: "AGV1", status: "transferring" },
+        { kind: "equipment", timeSec: 28, equipmentId: "装置1", type: "workHandedOver" },
+        { kind: "goal", timeSec: 28, agvId: "AGV1", goalPointId: null },
+      ],
       endSec: 28,
-      moves: [{ timeSec: 0, agvId: "AGV1", pointId: 101 }, { timeSec: 12, agvId: "AGV1", pointId: 102 }],
-      goals: [{ timeSec: 0, agvId: "AGV1", goalPointId: 102 }, { timeSec: 28, agvId: "AGV1", goalPointId: null }],
-      rotations: [{ timeSec: 4.5, agvId: "AGV1" }],
-      statuses: [{ timeSec: 15, agvId: "AGV1", status: "transferring" }],
-      equipmentEvents: [{ timeSec: 28, equipmentId: "装置1", type: "workHandedOver" }],
       warnings: [],
     });
   });
@@ -34,19 +38,24 @@ describe("parseLogFile", () => {
 
   it("Windowsの改行や、区切りの違う日時も読む", () => {
     const windows = "2026/12/28 09:00:00,250 MOVE AGV1 101\r\n2026-12-28T09:00:01 ROTATE AGV1\r\n";
-    expect(parseLogFile(windows, 0)).toMatchObject({ rotations: [{ timeSec: 0.75 }], warnings: [] });
+    expect(parseLogFile(windows, 0)).toMatchObject({ entries: [{ kind: "move" }, { kind: "rotate", timeSec: 0.75 }], warnings: [] });
   });
 
   it("読めない行は飛ばし、数と最初の行を知らせる", () => {
     const broken = `${text}こわれた行\n2026-12-29 00:00:20 STATUS AGV1 flying\n2026-12-29 00:00:21 MOVE AGV1 P1\n2026-12-29 00:00:22 MOVE AGV1\n`;
     const logs = parseLogFile(broken, 0);
-    expect(logs.moves).toHaveLength(2);
+    expect(logs.entries).toHaveLength(7);
     expect(logs.warnings).toEqual(["ログに読めない行が4行あります（最初の行：こわれた行）"]);
     expect(analyzeLogs(logs, createMockMap(1), DEFAULT_CONFIG).warnings).toContain(logs.warnings[0]);
   });
 
+  it("行の順が前後していても、時刻の順に並べる", () => {
+    const swapped = "2026-12-28 09:00:00 MOVE AGV1 101\n2026-12-28 09:00:05 MOVE AGV1 103\n2026-12-28 09:00:03 MOVE AGV1 102\n";
+    expect(parseLogFile(swapped, 0).entries.map((e) => e.timeSec)).toEqual([0, 3, 5]);
+  });
+
   it("まだ何も書かれていないログも読める", () => {
-    expect(parseLogFile("", 5)).toMatchObject({ endSec: 5, moves: [], warnings: [] });
+    expect(parseLogFile("", 5)).toMatchObject({ endSec: 5, entries: [], warnings: [] });
   });
 
   it("モックのログは、書き出して読み直しても変わらない", () => {

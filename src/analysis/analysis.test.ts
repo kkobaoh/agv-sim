@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AgvStatus, SimulationLogs } from "../types/log";
+import type { AgvStatus, EquipmentEventType, LogEntry, SimulationLogs } from "../types/log";
 import type { MapInfo } from "../types/map";
 import { analyzeLogs } from "./analyzeLogs";
 import { buildTimeline } from "./buildTimeline";
@@ -26,34 +26,32 @@ const config = {
   agvCount: 1, equipmentCount: 2, durationMin: 1,
   agvSpeedMmPerSec: 100, hoistSpeedMmPerSec: 100, transferFixedSec: 5,
 };
-const status = (timeSec: number, s: AgvStatus) => ({ timeSec, agvId: "1", status: s });
+const move = (timeSec: number, pointId: number): LogEntry => ({ kind: "move", timeSec, agvId: "1", pointId });
+const rotate = (timeSec: number): LogEntry => ({ kind: "rotate", timeSec, agvId: "1" });
+const goal = (timeSec: number, goalPointId: number | null): LogEntry => ({ kind: "goal", timeSec, agvId: "1", goalPointId });
+const status = (timeSec: number, s: AgvStatus): LogEntry => ({ kind: "status", timeSec, agvId: "1", status: s });
+const equipment = (timeSec: number, equipmentId: string, type: EquipmentEventType): LogEntry =>
+  ({ kind: "equipment", timeSec, equipmentId, type });
 
 /** 1で受け取り → 2の手前で5秒渋滞 → 3で3秒許可待ち → 受け渡し */
 const logs: SimulationLogs = {
+  entries: [
+    move(0, 1), goal(0, 1), status(0, "transferring"), equipment(0, "EQ-A", "unloadReady"),
+    equipment(15, "EQ-A", "workHandedOver"), goal(15, 3), status(15, "moving"),
+    status(20, "stopped"),
+    status(25, "moving"),
+    move(30, 2),
+    equipment(40, "EQ-C", "receiveReady"),
+    move(50, 3), status(50, "stopped"),
+    status(53, "transferring"),
+    equipment(80, "EQ-C", "workReceived"), goal(80, null), status(80, "stopped"),
+  ],
   endSec: 100,
-  goals: [
-    { timeSec: 0, agvId: "1", goalPointId: 1 },
-    { timeSec: 15, agvId: "1", goalPointId: 3 },
-    { timeSec: 80, agvId: "1", goalPointId: null },
-  ],
-  moves: [
-    { timeSec: 0, agvId: "1", pointId: 1 },
-    { timeSec: 30, agvId: "1", pointId: 2 },
-    { timeSec: 50, agvId: "1", pointId: 3 },
-  ],
-  rotations: [],
-  statuses: [
-    status(0, "transferring"), status(15, "moving"), status(20, "stopped"), status(25, "moving"),
-    status(50, "stopped"), status(53, "transferring"), status(80, "stopped"),
-  ],
-  equipmentEvents: [
-    { timeSec: 0, equipmentId: "EQ-A", type: "unloadReady" },
-    { timeSec: 15, equipmentId: "EQ-A", type: "workHandedOver" },
-    { timeSec: 40, equipmentId: "EQ-C", type: "receiveReady" },
-    { timeSec: 80, equipmentId: "EQ-C", type: "workReceived" },
-  ],
   warnings: [],
 };
+/** ログを足して、時刻の順に並べ直す */
+const add = (...extra: LogEntry[]): SimulationLogs =>
+  ({ ...logs, entries: [...logs.entries, ...extra].sort((a, b) => a.timeSec - b.timeSec) });
 
 describe("classifyActivity", () => {
   const base = { goalPointId: 2, currentPointId: 1, loaded: false };
@@ -95,10 +93,7 @@ describe("buildTimeline", () => {
 
 describe("失敗した受け渡し", () => {
   // 1で0〜5秒に失敗し、8秒からやり直して15秒に受け取る
-  const retried: SimulationLogs = {
-    ...logs,
-    statuses: [status(0, "transferring"), status(5, "stopped"), status(8, "transferring"), ...logs.statuses.slice(1)],
-  };
+  const retried = add(status(5, "stopped"), status(8, "transferring"));
 
   it("回数に入れず、そのあとのワークの有無もずらさない", () => {
     const a = analyzeLogs(retried, map, config);
@@ -114,7 +109,7 @@ describe("失敗した受け渡し", () => {
 
 describe("旋回", () => {
   // 2に30秒で到達し、34秒に回転完了、50秒に3へ到達
-  const turned = { ...logs, rotations: [{ timeSec: 34, agvId: "1" }] };
+  const turned = add(rotate(34));
 
   it("到達から回転完了までを旋回にする", () => {
     const turning = buildTimeline(turned, map.loadPorts).segments.filter((s) => s.activity === "turning");
@@ -128,7 +123,7 @@ describe("旋回", () => {
   });
 
   it("回転前に止まっていた時間は、渋滞のまま残す", () => {
-    const timeline = buildTimeline({ ...logs, rotations: [{ timeSec: 27, agvId: "1" }] }, map.loadPorts);
+    const timeline = buildTimeline(add(rotate(27)), map.loadPorts);
     const activities = timeline.segments.filter((s) => s.fromPointId === 1).map((s) => s.activity);
     expect(activities).toEqual(["transferring", "turning", "congested", "turning", "loadedRun"]);
   });
@@ -137,12 +132,7 @@ describe("旋回", () => {
 describe("止まったままのAGV", () => {
   it("次のポイントに着いていない渋滞は、止まっているポイントに付く", () => {
     // 2に30秒で到達し、35秒に停止したまま終わる
-    const stuck: SimulationLogs = {
-      ...logs,
-      moves: logs.moves.slice(0, 2),
-      statuses: [...logs.statuses.slice(0, 4), status(35, "stopped")],
-      goals: logs.goals.slice(0, 2),
-    };
+    const stuck = { ...logs, entries: [...logs.entries.filter((e) => e.timeSec <= 30), status(35, "stopped")] };
     const a = analyzeLogs(stuck, map, config);
     expect(a.points).toEqual([{ pointId: 2, congestedSec: 65, agvIds: ["1"] }]);
     // 通路とポイントの合計が、AGVの内訳の渋滞と一致する
@@ -182,24 +172,24 @@ describe("analyzeLogs", () => {
   });
 
   it("移動ログの抜けを警告する", () => {
-    const missing = { ...logs, moves: logs.moves.filter((l) => l.pointId !== 2) };
+    const missing = { ...logs, entries: logs.entries.filter((e) => !(e.kind === "move" && e.pointId === 2)) };
     expect(analyzeLogs(missing, map, config).warnings).toEqual([expect.stringContaining("隣り合っていません")]);
   });
 
   it("ワークの有無と装置イベントの矛盾を警告する", () => {
-    const wrong = { ...logs, equipmentEvents: [...logs.equipmentEvents, { timeSec: 40, equipmentId: "EQ-C", type: "unloadReady" as const }] };
+    const wrong = add(equipment(40, "EQ-C", "unloadReady"));
     expect(analyzeLogs(wrong, map, config).warnings).toEqual([expect.stringContaining("矛盾")]);
   });
 
   it("応答のない装置イベントを未対応として数える", () => {
-    const open = { ...logs, equipmentEvents: [...logs.equipmentEvents, { timeSec: 90, equipmentId: "EQ-A", type: "unloadReady" as const }] };
+    const open = add(equipment(90, "EQ-A", "unloadReady"));
     const result = analyzeLogs(open, map, config);
     expect(result.openRequests).toBe(1);
     expect(result.equipments[0]!.unloadWaitSec).toBe(10);
   });
 
   it("着く前に目的地が変わった回数を数える", () => {
-    const changed = { ...logs, goals: [...logs.goals.slice(0, 2), { timeSec: 40, agvId: "1", goalPointId: 1 }] };
+    const changed = add(goal(40, 1));
     expect(analyzeLogs(changed, map, config).agvs[0]!.goalChanges).toBe(1);
   });
 });
