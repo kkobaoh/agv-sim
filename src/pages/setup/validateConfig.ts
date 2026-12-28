@@ -28,6 +28,10 @@ export const DEFAULT_CONFIG: SimulationConfig = {
 export type ConfigInput = Record<keyof SimulationConfig, string>;
 export type ConfigErrors = Partial<Record<keyof SimulationConfig, string>>;
 
+/** 設定の数値を、入力欄の文字にする */
+export const toInput = (config: SimulationConfig) =>
+  Object.fromEntries(Object.entries(config).map(([k, v]) => [k, String(v)])) as ConfigInput;
+
 /** 入力欄の文字を設定にする。誤りがあれば config はnull */
 export function parseConfig(input: ConfigInput): { config: SimulationConfig | null; errors: ConfigErrors } {
   const errors: ConfigErrors = {};
