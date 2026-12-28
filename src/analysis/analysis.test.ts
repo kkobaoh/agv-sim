@@ -32,7 +32,7 @@ const logs: SimulationLogs = {
     { timeSec: 15, agvId: "1", goalPointId: "C" },
     { timeSec: 80, agvId: "1", goalPointId: null },
   ],
-  arrivals: [
+  moves: [
     { timeSec: 0, agvId: "1", pointId: "A" },
     { timeSec: 30, agvId: "1", pointId: "B" },
     { timeSec: 50, agvId: "1", pointId: "C" },
@@ -113,7 +113,7 @@ describe("止まったままのAGV", () => {
     // Bに30秒で到達し、35秒に停止したまま終わる
     const stuck: SimulationLogs = {
       ...logs,
-      arrivals: logs.arrivals.slice(0, 2),
+      moves: logs.moves.slice(0, 2),
       statuses: [...logs.statuses.slice(0, 4), status(35, "stopped")],
       goals: logs.goals.slice(0, 2),
     };
@@ -155,8 +155,8 @@ describe("analyzeLogs", () => {
     expect(a.warnings).toEqual([]);
   });
 
-  it("到達ログの抜けを警告する", () => {
-    const missing = { ...logs, arrivals: logs.arrivals.filter((l) => l.pointId !== "B") };
+  it("移動ログの抜けを警告する", () => {
+    const missing = { ...logs, moves: logs.moves.filter((l) => l.pointId !== "B") };
     expect(analyzeLogs(missing, map, config).warnings).toEqual([expect.stringContaining("隣り合っていません")]);
   });
 

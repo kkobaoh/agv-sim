@@ -73,7 +73,7 @@ export function createMockSimulatorApi(store: RunStore): SimulatorApi {
       return {
         endSec,
         goals: until(all.goals),
-        arrivals: until(all.arrivals),
+        moves: until(all.moves),
         rotations: until(all.rotations),
         statuses: until(all.statuses),
         equipmentEvents: until(all.equipmentEvents),

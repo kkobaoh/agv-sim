@@ -1,8 +1,8 @@
 import type { Activity, AgvSegment, Timeline } from "../types/analysis";
-import type { AgvStatus, ArrivalLog, GoalLog, RotationLog, SimulationLogs, StatusLog } from "../types/log";
+import type { AgvStatus, MoveLog, GoalLog, RotationLog, SimulationLogs, StatusLog } from "../types/log";
 import { classifyActivity } from "./classifyActivity";
 
-type AgvLog = ArrivalLog | RotationLog | GoalLog | StatusLog;
+type AgvLog = MoveLog | RotationLog | GoalLog | StatusLog;
 
 /**
  * 瞬間のログを「区間」に変換する。以降の集計はすべてこの結果を使う。
@@ -10,18 +10,18 @@ type AgvLog = ArrivalLog | RotationLog | GoalLog | StatusLog;
  */
 export function buildTimeline(logs: SimulationLogs): Timeline {
   const timeline: Timeline = { endSec: logs.endSec, segments: [], passes: [], stuckStops: [], transfers: [] };
-  // 同じ時刻のログは、この並び順（到達 → 回転 → 目的地 → 状態）で処理する
-  const all: AgvLog[] = [...logs.arrivals, ...logs.rotations, ...logs.goals, ...logs.statuses];
+  // 同じ時刻のログは、この並び順（移動 → 回転 → 目的地 → 状態）で処理する
+  const all: AgvLog[] = [...logs.moves, ...logs.rotations, ...logs.goals, ...logs.statuses];
   all.sort((a, b) => a.timeSec - b.timeSec);
 
-  const agvIds = [...new Set(logs.arrivals.map((l) => l.agvId))].sort();
+  const agvIds = [...new Set(logs.moves.map((l) => l.agvId))].sort();
   for (const agvId of agvIds) trackAgv(agvId, all.filter((l) => l.agvId === agvId), timeline);
   return timeline;
 }
 
 /** 1台分のログを順にたどり、ログとログの間を1つの区間にする */
 function trackAgv(agvId: string, logs: AgvLog[], out: Timeline): void {
-  let point: string | null = null; // 最初の到達ログまでは位置が不明
+  let point: string | null = null; // 最初の移動ログまでは位置が不明
   let goal: string | null = null;
   let status: AgvStatus = "stopped";
   let loaded = false;

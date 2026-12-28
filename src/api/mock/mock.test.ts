@@ -35,7 +35,7 @@ describe("mockSimulatorApi", () => {
     const { runId } = await api.start(DEFAULT_CONFIG);
     vi.setSystemTime(10_000);
     expect(await api.getProgress(runId)).toEqual({ state: "running", elapsedSec: 1800, durationSec: 3600 });
-    expect((await api.getLogs(runId)).arrivals.every((l) => l.timeSec <= 1800)).toBe(true);
+    expect((await api.getLogs(runId)).moves.every((l) => l.timeSec <= 1800)).toBe(true);
     vi.setSystemTime(20_000);
     expect((await api.getProgress(runId)).state).toBe("completed");
   });

@@ -9,7 +9,7 @@ type Story = StoryObj<typeof meta>;
 export const 基本: Story = { args: { analysis: sampleAnalysis(), map: sampleMap, layout: sampleLayout } };
 export const 警告あり: Story = {
   args: {
-    analysis: { ...sampleAnalysis(), warnings: ["AGV1: T1→T3 は隣り合っていません（120秒、到達ログの抜けの可能性）"] },
+    analysis: { ...sampleAnalysis(), warnings: ["AGV1: T1→T3 は隣り合っていません（120秒、移動ログの抜けの可能性）"] },
     map: sampleMap,
     layout: sampleLayout,
   },

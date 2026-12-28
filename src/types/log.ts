@@ -7,9 +7,11 @@ export interface GoalLog {
   goalPointId: string | null;
 }
 
-export interface ArrivalLog {
+/** 隣のポイントへの移動が終わった。開始時の位置も、時刻0で入れる */
+export interface MoveLog {
   timeSec: number;
   agvId: string;
+  /** 着いたポイント */
   pointId: string;
 }
 
@@ -40,7 +42,7 @@ export interface SimulationLogs {
   /** ここまでの時刻のログが入っている */
   endSec: number;
   goals: GoalLog[];
-  arrivals: ArrivalLog[];
+  moves: MoveLog[];
   rotations: RotationLog[];
   statuses: StatusLog[];
   equipmentEvents: EquipmentEvent[];

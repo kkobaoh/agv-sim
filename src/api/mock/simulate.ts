@@ -30,7 +30,7 @@ const TURN_SEC_PER_90 = 4;
 export function simulate(config: SimulationConfig): SimulationLogs {
   const endSec = config.durationMin * 60;
   const map = createMockMap(config.equipmentCount);
-  const logs: SimulationLogs = { endSec, goals: [], arrivals: [], rotations: [], statuses: [], equipmentEvents: [] };
+  const logs: SimulationLogs = { endSec, goals: [], moves: [], rotations: [], statuses: [], equipmentEvents: [] };
   const random = createRandom(42);
   const routes = createRouter();
   const equipmentAt = new Map(map.equipments.map((e) => [e.pointId, e]));
@@ -42,7 +42,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
     const home = homeOf(i);
     const id = `AGV${i + 1}`;
     occupied.add(home);
-    logs.arrivals.push({ timeSec: 0, agvId: id, pointId: home });
+    logs.moves.push({ timeSec: 0, agvId: id, pointId: home });
     logs.statuses.push({ timeSec: 0, agvId: id, status: "stopped" });
     return { id, home, point: home, next: null, remainingMm: 0, heading: 0, turnUntil: null, goal: null, status: "stopped", stops: [], waitUntil: 0 };
   });
@@ -95,7 +95,7 @@ export function simulate(config: SimulationConfig): SimulationLogs {
       occupied.delete(a.point);
       a.point = a.next;
       a.next = null;
-      logs.arrivals.push({ timeSec: t, agvId: a.id, pointId: a.point });
+      logs.moves.push({ timeSec: t, agvId: a.id, pointId: a.point });
       if (a.point === a.goal) arriveAtGoal(a, t);
     }
     // 走行中に仕事が決まり、すでに目的地にいる場合

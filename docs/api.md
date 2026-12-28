@@ -80,7 +80,7 @@
 {
   "endSec": 20,
   "goals": [{ "timeSec": 0, "agvId": "AGV1", "goalPointId": "102" }],
-  "arrivals": [
+  "moves": [
     { "timeSec": 0, "agvId": "AGV1", "pointId": "101" },
     { "timeSec": 12, "agvId": "AGV1", "pointId": "102" }
   ],
@@ -100,13 +100,13 @@
 | 種類 | いつ出すか |
 |---|---|
 | `goals` | 目的地が変わったとき。`null` は目的地なし |
-| `arrivals` | ポイントに着いたとき（通過も含む）。**開始時の位置も、`timeSec` 0 で出す** |
+| `moves` | 移動して、ポイントに着いたとき（通過も含む）。`pointId` は着いたポイント。**開始時の位置も、`timeSec` 0 で出す** |
 | `rotations` | その場での回転が **終わった** とき |
 | `statuses` | 状態が変わったとき。`moving`（動作中。回転も含む）、`stopped`（停止中）、`charging`（充電中）、`transferring`（受け渡し中） |
 | `equipmentEvents` | `receiveReady`（ワークを受け取れる）、`unloadReady`（払い出せる）、`transferPermitted`（AGVが着いたあとの受け渡し許可） |
 
 守ってほしいこと（崩れると、集計を誤ります）：
 
-- 通ったポイントの `arrivals` を抜かさない。抜けると、隣り合わない移動として警告になり、通路の集計に入りません。
+- 通ったポイントの `moves` を抜かさない。抜けると、隣り合わない移動として警告になり、通路の集計に入りません。
 - どのAGVも、ワークを持たずに始まる。ワークの有無は `transferring` が終わるたびに入れ替えて数えるので、受け渡しに失敗したときに `transferring` を出すとずれます。
 - 渋滞で待つときは、目的地を残したまま `stopped` にする。目的地が `null` の停止は「待機」と数えます。

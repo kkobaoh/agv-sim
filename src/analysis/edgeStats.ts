@@ -25,7 +25,7 @@ export function edgeStats(
     const stat = stats.get(edgeKey(p.from, p.to));
     if (!stat) {
       warnings.push(
-        `${p.agvId}: ${p.from}→${p.to} は隣り合っていません（${Math.round(p.arriveSec)}秒、到達ログの抜けの可能性）`,
+        `${p.agvId}: ${p.from}→${p.to} は隣り合っていません（${Math.round(p.arriveSec)}秒、移動ログの抜けの可能性）`,
       );
       continue;
     }
