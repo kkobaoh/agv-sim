@@ -1,6 +1,6 @@
 import type { Timeline } from "../types/analysis";
 import type { MapInfo } from "../types/map";
-import { edgeKey } from "./edgeStats";
+import { edgeKey, keyOfEdge } from "./edgeKey";
 
 /** タイムラインの中の、ログの抜けや矛盾を疑うところを、警告の文にする */
 export function findWarnings(timeline: Timeline, map: MapInfo): string[] {
@@ -20,7 +20,7 @@ function failedTransferWarnings({ transfers }: Timeline): string[] {
 
 /** 通路のない2点の間の移動。途中の移動ログが抜けると起きる */
 function nonAdjacentPassWarnings({ passes }: Timeline, map: MapInfo): string[] {
-  const edgeKeys = new Set(map.edges.map((e) => edgeKey(e.pointA, e.pointB)));
+  const edgeKeys = new Set(map.edges.map(keyOfEdge));
   return passes
     .filter((p) => !edgeKeys.has(edgeKey(p.from, p.to)))
     .map((p) => `${p.agvId}: ${p.from}→${p.to} は隣り合っていません（${Math.round(p.arriveSec)}秒、移動ログの抜けの可能性）`);

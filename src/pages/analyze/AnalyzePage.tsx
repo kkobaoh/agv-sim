@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { PRIMARY_BUTTON } from "../../components/buttonStyles";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { useLoadedRun } from "../../hooks/useLoadedRun";
 import { parseResultFile } from "../../resultFile/resultFile";
@@ -63,9 +64,7 @@ export function AnalyzePage() {
             ))}
           </div>
         </Panel>
-        <button type="submit" className="w-full rounded bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 sm:w-auto">
-          解析する
-        </button>
+        <button type="submit" className={PRIMARY_BUTTON}>解析する</button>
         <Panel title="保存した結果を開く">
           <FileField
             id="resultFile" label="結果ファイル（.json）" accept=".json,application/json"

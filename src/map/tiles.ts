@@ -1,4 +1,4 @@
-import { edgeKey } from "../analysis/edgeStats";
+import { edgeKey, keyOfEdge } from "../analysis/edgeKey";
 import type { MapInfo, PanelType, PointId } from "../types/map";
 import { PANEL_SIZE, type DrawEdge, type DrawPoint, type DrawRect, type PointPositions } from "./geometry";
 
@@ -24,7 +24,7 @@ export interface Tile extends DrawRect {
 
 /** ポイントごとに床のパネルを作る。位置が決まらないポイントは出さない。隣との真ん中までを1枚とし、すき間を空けない */
 export function pointTiles({ points, edges, loadPorts }: MapInfo, positions: PointPositions): Tile[] {
-  const passageKeys = new Set(edges.map((e) => edgeKey(e.pointA, e.pointB)));
+  const passageKeys = new Set(edges.map(keyOfEdge));
   return points.flatMap(({ id, panelType }) => {
     const center = positions.get(id);
     if (!center) return [];

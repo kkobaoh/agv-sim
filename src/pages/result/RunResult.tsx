@@ -1,3 +1,4 @@
+import { SECONDARY_BUTTON } from "../../components/buttonStyles";
 import { ResultDashboard } from "../../components/ResultDashboard";
 import { useAnalysis } from "../../hooks/useRunData";
 import type { RunData } from "../../hooks/watchRun";
@@ -22,10 +23,7 @@ export function RunResult({ data, source }: Props) {
           {source && `${source}・`}
           {STATE_LABEL[data.progress.state]}・{formatSec(data.progress.elapsedSec)}・AGV {analysis.agvs.length}台・装置 {analysis.equipments.length}台
         </p>
-        <button
-          type="button" onClick={() => downloadResultFile(data, analysis)}
-          className="cursor-pointer rounded border border-slate-500 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
-        >
+        <button type="button" onClick={() => downloadResultFile(data, analysis)} className={SECONDARY_BUTTON}>
           結果をダウンロード
         </button>
       </div>

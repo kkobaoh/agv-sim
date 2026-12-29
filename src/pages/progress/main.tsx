@@ -1,10 +1,4 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "../../index.css";
+import { renderPage } from "../renderPage";
 import { ProgressPage } from "./ProgressPage";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ProgressPage />
-  </StrictMode>,
-);
+renderPage(<ProgressPage />);

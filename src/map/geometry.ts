@@ -1,4 +1,4 @@
-import { edgeKey } from "../analysis/edgeStats";
+import { keyOfEdge } from "../analysis/edgeKey";
 import { sum } from "../lib/collections";
 import type { Edge, PointId } from "../types/map";
 import type { PointLayout } from "./buildLayout";
@@ -28,11 +28,11 @@ function typicalDistance(edges: Edge[]): number {
 
 /** 通路を線にする。両端の位置が決まっている通路だけを返す */
 export function edgeLines(edges: Edge[], positions: PointPositions): DrawEdge[] {
-  return edges.flatMap(({ pointA, pointB }) => {
-    const a = positions.get(pointA);
-    const b = positions.get(pointB);
+  return edges.flatMap((edge) => {
+    const a = positions.get(edge.pointA);
+    const b = positions.get(edge.pointB);
     if (!a || !b) return [];
-    return [{ key: edgeKey(pointA, pointB), x1: a.x, y1: a.y, x2: b.x, y2: b.y }];
+    return [{ key: keyOfEdge(edge), x1: a.x, y1: a.y, x2: b.x, y2: b.y }];
   });
 }
 
