@@ -27,7 +27,7 @@ describe("HTTPのAPI", () => {
     expect(await api.getProgress(runId)).toMatchObject({ state: "running", durationSec: 3600 });
     await api.cancel(runId);
     expect((await api.getProgress(runId)).state).toBe("cancelled");
-    expect(await api.getLogFile(runId)).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} MOVE AGV1 501\n/);
+    expect(await api.getLogFile(runId)).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} START\n.* MOVE AGV1 501\n/);
   });
 
   it("サーバーが返したわけを、そのまま知らせる", async () => {

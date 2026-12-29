@@ -11,6 +11,7 @@ const otherReader: LogReader = {
     const [, hour, minute, second] = match.map(Number);
     return { timeMs: ((hour! * 60 + minute!) * 60 + second!) * 1000, rest: line.slice(match[0].length) };
   },
+  startPattern: /^simulation begin$/,
   unknownLines: "ignore",
   rules: [
     {
@@ -26,6 +27,8 @@ const otherReader: LogReader = {
   ],
 };
 const otherText = [
+  "[08:59:50] vehicle=V1 state=HALT",
+  "[09:00:00] simulation begin",
   "[09:00:00] vehicle=V1 arrived node=101",
   "[09:00:00] vehicle=V1 state=RUN",
   "[09:00:03] battery=V1 82%",

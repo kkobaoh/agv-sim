@@ -9,6 +9,8 @@ export interface LogReader {
   name: string;
   /** 行から日時を取り出す。日時のない行は null */
   readTime: (line: string) => TimedLine | null;
+  /** 開始のログの行（日時を除いた残り）に合う形。この行の日時が0秒になる */
+  startPattern: RegExp;
   /** 行の読み方の表。上から順に試し、最初に pattern が合ったものを使う */
   rules: LineRule[];
   /** どの rule にも合わない行の扱い。運用のログのように関係のない行が混ざるなら "ignore" */

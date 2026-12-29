@@ -7,11 +7,12 @@ const toPointId = (value: string): PointId | null => (/^\d+$/.test(value) ? Numb
 
 /**
  * シミュレータの .log の読み取り役。書式は仮のもの（docs/api.md）。
- * 1行に1件で、「日時 種類 ID 値」を空白で区切る。書く側は、下の formatSimulatorLog
+ * 1行に1件で、「日時 種類 ID 値」を空白で区切る。開始のログは「日時 START」。書く側は、下の formatSimulatorLog
  */
 export const simulatorReader: LogReader = {
   name: "シミュレータ",
   readTime: readTimeAtLineStart,
+  startPattern: /^START$/,
   unknownLines: "warn",
   rules: [
     {
@@ -51,12 +52,12 @@ export const simulatorReader: LogReader = {
   ],
 };
 
-/** ログをシミュレータの .log の書式にする。simulatorReader の逆で、モックが使う。endSec までの行だけを書く */
+/** ログをシミュレータの .log の書式にする。simulatorReader の逆で、モックが使う。開始のログに続けて、endSec までの行を書く */
 export function formatSimulatorLog(logs: SimulationLogs, startedAt: number): string {
-  return logs.entries
+  const lines = logs.entries
     .filter(({ timeSec }) => timeSec <= logs.endSec)
-    .map((entry) => `${formatTimestamp(startedAt + entry.timeSec * 1000)} ${formatEntry(entry)}\n`)
-    .join("");
+    .map((entry) => `${formatTimestamp(startedAt + entry.timeSec * 1000)} ${formatEntry(entry)}\n`);
+  return [`${formatTimestamp(startedAt)} START\n`, ...lines].join("");
 }
 
 /** 日時より後ろの「種類 ID 値」 */

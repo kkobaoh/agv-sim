@@ -26,6 +26,7 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 
 1. `src/log/readers/` に、`simulatorReader.ts` を手本にしてファイルを作る
    - `readTime`：行から日時を取り出す
+   - `startPattern`：開始のログの行に合う形。この行の日時が0秒になる
    - `rules`：「この正規表現に合う行は、この出来事」の表。出来事は、移動・回転・目的地・状態・装置の知らせの5種類（`src/types/log.ts`）
    - `unknownLines`：関係のない行が混ざるログなら `"ignore"`
 2. `parseLogFile` に、その読み取り役を渡す（`src/analysis/analyzeRun.ts`）。書式が2つ以上になったら、ログの中身から選ぶ仕組みを足す
