@@ -12,8 +12,9 @@ export function findWarnings(timeline: Timeline, map: MapInfo): string[] {
 }
 
 /** 装置の知らせのないまま終わった受け渡し */
-function failedTransferWarnings({ failedTransfers }: Timeline): string[] {
-  return failedTransfers.map(({ agvId, pointId, endSec }) =>
+function failedTransferWarnings({ transfers }: Timeline): string[] {
+  const failed = transfers.filter((t) => t.result === "failed");
+  return failed.map(({ agvId, pointId, endSec }) =>
     `${agvId}: ${pointId} の受け渡しで、装置からワークを渡した・受け取った知らせがありません（${Math.round(endSec)}秒）`);
 }
 
@@ -28,7 +29,7 @@ function nonAdjacentPassWarnings({ passes }: Timeline, map: MapInfo): string[] {
 /** 投入できるロードポートには荷を持って、取り出せるロードポートには空で来るはず。違っていれば警告する */
 function loadMismatchWarnings({ requests }: Timeline): string[] {
   return requests.flatMap(({ loadPortId, type, answeredBy }) => {
-    if (!answeredBy || answeredBy.loaded === (type === "receiveReady")) return [];
+    if (!answeredBy || answeredBy.loadedBefore === (type === "receiveReady")) return [];
     return [
       `${answeredBy.agvId}: ${loadPortId} の受け渡しでワークの有無が装置イベントと矛盾しています（${Math.round(answeredBy.startSec)}秒）`,
     ];

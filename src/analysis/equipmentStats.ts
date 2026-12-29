@@ -30,10 +30,10 @@ function waitSec(requests: TransferRequest[], endSec: number): number {
   return sum(requests.map((r) => (r.answeredBy?.startSec ?? endSec) - r.timeSec));
 }
 
-/** そのロードポートでの受け渡し1回ごとの、標準の時間からの遅れ。標準の時間は高さで変わる */
+/** そのロードポートで終わった受け渡し1回ごとの、標準の時間からの遅れ。標準の時間は高さで変わる */
 function transferDelaySecs({ pointId, transferHeightMm }: LoadPort, timeline: Timeline, spec: AgvSpec): number[] {
   const standardSec = standardTransferSec(transferHeightMm, spec);
   return timeline.transfers
-    .filter((t) => t.pointId === pointId)
+    .filter((t) => t.pointId === pointId && (t.result === "pickup" || t.result === "dropoff"))
     .map((t) => t.endSec - t.startSec - standardSec);
 }

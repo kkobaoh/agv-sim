@@ -85,7 +85,7 @@ describe("buildTimeline", () => {
   });
 
   it("装置が渡したらワークあり、受け取ったらワークなしにする", () => {
-    expect(timeline.transfers.map((t) => t.kind)).toEqual(["pickup", "dropoff"]);
+    expect(timeline.transfers.map((t) => t.result)).toEqual(["pickup", "dropoff"]);
     expect(timeline.passes.every((p) => p.loaded)).toBe(true);
     expect(timeline.segments.at(-1)!.loaded).toBe(false);
   });
@@ -100,6 +100,21 @@ describe("失敗した受け渡し", () => {
     expect(a.agvs[0]).toMatchObject({ loadedDistanceMm: 3000, emptyDistanceMm: 0 });
     expect(a.transports).toMatchObject([{ from: 1, to: 3, pickedUpSec: 8, droppedOffSec: 80 }]);
     expect(a.equipments.map((e) => e.transferCount)).toEqual([1, 1]);
+  });
+
+  it("失敗も、ログの終わりで途中のものも、受け渡しとして記録する", () => {
+    const cut = { ...retried, entries: retried.entries.filter((e) => e.timeSec <= 53), endSec: 60 };
+    const transfers = buildTimeline(cut, map.loadPorts).transfers;
+    expect(transfers.map((t) => [t.pointId, t.startSec, t.endSec, t.result, t.loadedBefore])).toEqual([
+      [1, 0, 5, "failed", false], [1, 8, 15, "pickup", false], [3, 53, 60, "ongoing", true],
+    ]);
+  });
+
+  it("「受け渡しが終わった」の行が欠けても、始まったポイントの受け渡しとして数える", () => {
+    // 15秒の「走行中」が欠けると、受け渡し中のまま2へ進んだように見える
+    const lost = { ...logs, entries: logs.entries.filter((e) => !(e.kind === "status" && e.timeSec === 15)) };
+    const [first] = buildTimeline(lost, map.loadPorts).transfers;
+    expect(first).toMatchObject({ pointId: 1, startSec: 0, endSec: 20, result: "pickup" });
   });
 
   it("装置の知らせがないことを警告する", () => {
