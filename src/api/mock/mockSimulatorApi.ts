@@ -1,6 +1,6 @@
 import type { SimulationLogs } from "../../types/log";
 import type { SimulationConfig } from "../../types/simulation";
-import { formatLogFile } from "../../log/formatLogFile";
+import { formatSimulatorLog } from "../../log/readers/simulatorReader";
 import type { SimulatorApi } from "../simulatorApi";
 import { createMockMap } from "./mockMap";
 import { simulate } from "./simulate";
@@ -36,13 +36,16 @@ function elapsedOf(run: StoredRun): number {
   return Math.floor(ratio * run.config.durationMin * 60);
 }
 
+/** 保存した実行がないときの知らせ */
+export const RUN_NOT_FOUND = "この実行は見つかりません。もう一度シミュレーションを開始してください。";
+
 /** サーバーの代わりに、ログをその場で作って返す */
 export function createMockSimulatorApi(store: RunStore): SimulatorApi {
   const cache = new Map<string, SimulationLogs>();
   /** 保存した実行を読む。なければ例外にする */
   const load = (runId: string): StoredRun => {
     const run = store.get(runId);
-    if (!run) throw new Error("この実行は見つかりません。もう一度シミュレーションを開始してください。");
+    if (!run) throw new Error(RUN_NOT_FOUND);
     return run;
   };
   return {
@@ -72,7 +75,7 @@ export function createMockSimulatorApi(store: RunStore): SimulatorApi {
       const run = load(runId);
       const logs = cache.get(runId) ?? simulate(run.config);
       cache.set(runId, logs);
-      return formatLogFile({ ...logs, endSec: elapsedOf(run) }, run.startedAt);
+      return formatSimulatorLog({ ...logs, endSec: elapsedOf(run) }, run.startedAt);
     },
   };
 }

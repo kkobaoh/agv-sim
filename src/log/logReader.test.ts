@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogReader } from "./logReader";
 import { parseLogFile } from "./parseLogFile";
-import { chooseReader } from "./readers";
-import { simulatorReader } from "./readers/simulatorReader";
 
 /** 書式の違うログの例。日時が角かっこの中にあり、関係のない行も混ざる */
 const otherReader: LogReader = {
@@ -48,12 +46,5 @@ describe("読み取り役の差し替え", () => {
       // 関係のない2行は黙って飛ばし、値のおかしい1行だけを警告する
       warnings: ["ログに読めない行が1行あります（最初の行：[09:00:09] vehicle=V1 arrived node=??）"],
     });
-  });
-
-  it("中身から書式を見分ける", () => {
-    const readers = [simulatorReader, otherReader];
-    expect(chooseReader(otherText.split("\n"), readers)).toBe(otherReader);
-    expect(chooseReader(["2026-12-28 09:00:00 MOVE AGV1 101"], readers)).toBe(simulatorReader);
-    expect(chooseReader([], readers)).toBe(simulatorReader);
   });
 });

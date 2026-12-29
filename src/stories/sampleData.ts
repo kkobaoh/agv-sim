@@ -1,6 +1,6 @@
 import type { RunData } from "../hooks/watchRun";
 import { toAgvSpec } from "../types/simulation";
-import { formatLogFile } from "../log/formatLogFile";
+import { formatSimulatorLog } from "../log/readers/simulatorReader";
 import { analyzeLogs } from "../analysis/analyzeLogs";
 import { createMockMap } from "../api/mock/mockMap";
 import { simulate } from "../api/mock/simulate";
@@ -21,6 +21,6 @@ export function sampleRunData(): RunData {
     spec: toAgvSpec(DEFAULT_CONFIG),
     map: sampleMap,
     progress: { state: "completed", elapsedSec: logs.endSec, durationSec: logs.endSec },
-    logText: formatLogFile(logs, 0),
+    logText: formatSimulatorLog(logs, 0),
   };
 }
