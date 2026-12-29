@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { Layout } from "../../components/Layout";
 import { Panel } from "../../components/Panel";
-import { downloadResultFile } from "../../resultFile/downloadResultFile";
+import { toAgvSpec } from "../../types/simulation";
 import { RunResult } from "../result/RunResult";
 import { ConfigFieldInput } from "../setup/ConfigFieldInput";
 import { DEFAULT_CONFIG, parseConfig, STANDARD_FIELDS, toInput, type ConfigErrors } from "../setup/validateConfig";
@@ -26,7 +26,7 @@ export function AnalyzePage() {
     const parsed = parseConfig(input);
     setErrors(parsed.errors);
     setSubmitted(true);
-    if (parsed.config && logFile && mapFile) void analyze(logFile, mapFile, parsed.config);
+    if (parsed.config && logFile && mapFile) void analyze(logFile, mapFile, toAgvSpec(parsed.config));
   };
 
   return (
@@ -59,17 +59,7 @@ export function AnalyzePage() {
           解析する
         </button>
       </form>
-      {data && (
-        <>
-          <button
-            type="button" onClick={() => downloadResultFile(data)}
-            className="cursor-pointer rounded border border-slate-500 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"
-          >
-            結果をダウンロード
-          </button>
-          <RunResult data={data} source="ログファイルから解析" />
-        </>
-      )}
+      {data && <RunResult data={data} source="ログファイルから解析" />}
     </Layout>
   );
 }

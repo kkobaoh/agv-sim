@@ -12,10 +12,10 @@ const mapText = JSON.stringify(sample.map);
 const spec = { agvSpeedMmPerSec: 500, hoistSpeedMmPerSec: 200, transferFixedSec: 6 };
 
 describe("createRunData", () => {
-  it("台数と時間を、ログとマップから数える", () => {
+  it("時間はログの最後の行までとし、完了したものとして扱う", () => {
     const data = createRunData(sample.logText, mapText, spec);
-    expect(data.config).toEqual({ ...spec, agvCount: 5, equipmentCount: 8, durationMin: data.progress.elapsedSec / 60 });
-    expect(data.progress.state).toBe("completed");
+    expect(data).toMatchObject({ spec, map: sample.map, logText: sample.logText });
+    expect(data.progress).toEqual({ state: "completed", elapsedSec: 3598, durationSec: 3598 });
   });
 
   it("シミュレータで出した結果と、同じ解析になる", () => {

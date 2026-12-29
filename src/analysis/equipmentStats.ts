@@ -1,23 +1,19 @@
 import type { EquipmentStat, Timeline, TransferRequest } from "../types/analysis";
 import type { LoadPort, MapInfo } from "../types/map";
+import type { AgvSpec } from "../types/simulation";
 import { groupBy, sum } from "./collections";
 
-export interface TransferSpec {
-  hoistSpeedMmPerSec: number;
-  transferFixedSec: number;
-}
-
 /** 標準の受け渡し時間 = 高さの往復 + 固定時間 */
-export function standardTransferSec(heightMm: number, spec: TransferSpec): number {
+export function standardTransferSec(heightMm: number, spec: AgvSpec): number {
   return (heightMm * 2) / spec.hoistSpeedMmPerSec + spec.transferFixedSec;
 }
 
 /** 装置ごとに、AGVを待った時間と、受け渡しの遅れを集計する。ロードポートが複数ある装置は、合わせて1行にする */
-export function equipmentStats(timeline: Timeline, map: MapInfo, config: TransferSpec): EquipmentStat[] {
+export function equipmentStats(timeline: Timeline, map: MapInfo, spec: AgvSpec): EquipmentStat[] {
   const portsByEquipment = groupBy(map.loadPorts, (p) => p.equipmentId);
   return [...portsByEquipment].map(([equipmentId, ports]) => {
     const requests = timeline.requests.filter((r) => r.equipmentId === equipmentId);
-    const delays = ports.flatMap((port) => transferDelaySecs(port, timeline, config));
+    const delays = ports.flatMap((port) => transferDelaySecs(port, timeline, spec));
     return {
       equipmentId,
       pointIds: ports.map((p) => p.pointId),
@@ -35,8 +31,8 @@ function waitSec(requests: TransferRequest[], endSec: number): number {
 }
 
 /** そのロードポートでの受け渡し1回ごとの、標準の時間からの遅れ。標準の時間は高さで変わる */
-function transferDelaySecs({ pointId, transferHeightMm }: LoadPort, timeline: Timeline, config: TransferSpec): number[] {
-  const standardSec = standardTransferSec(transferHeightMm, config);
+function transferDelaySecs({ pointId, transferHeightMm }: LoadPort, timeline: Timeline, spec: AgvSpec): number[] {
+  const standardSec = standardTransferSec(transferHeightMm, spec);
   return timeline.transfers
     .filter((t) => t.pointId === pointId)
     .map((t) => t.endSec - t.startSec - standardSec);

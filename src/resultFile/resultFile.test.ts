@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { analyzeRun } from "../analysis/analyzeRun";
 import { sampleRunData } from "../stories/sampleData";
-import { formatResultFile, parseResultFile, resultFileName } from "./resultFile";
+import { resultFileName } from "./downloadResultFile";
+import { formatResultFile, parseResultFile } from "./resultFile";
 
 const data = sampleRunData();
 /** ファイルの中身の一部を書き換える */
@@ -18,8 +19,8 @@ describe("結果ファイル", () => {
     expect(analyzeRun(restored)).toEqual(analyzeRun(data));
   });
 
-  it("ファイル名に設定を入れる", () => {
-    expect(resultFileName(data)).toBe("agv-sim-result_agv5_eq6_60min.json");
+  it("ファイル名に、AGVと装置の台数、時間を入れる", () => {
+    expect(resultFileName(analyzeRun(data))).toBe("agv-sim-result_agv5_eq8_60min.json");
   });
 
   it.each([
@@ -31,7 +32,7 @@ describe("結果ファイル", () => {
     ["ポイントのIDが文字", edit((f) => { f.map.points[0].id = "101"; }), "中身が壊れています"],
     ["知らないパネルの種類", edit((f) => { f.map.points[0].panelType = "x"; }), "中身が壊れています"],
     ["エッジの距離がない", edit((f) => { delete f.map.edges[3].distanceMm; }), "中身が壊れています"],
-    ["設定の値が文字", edit((f) => { f.config.agvSpeedMmPerSec = "500"; }), "中身が壊れています"],
+    ["性能の値が文字", edit((f) => { f.spec.agvSpeedMmPerSec = "500"; }), "中身が壊れています"],
     ["ロードポートの向きがない", edit((f) => { delete f.map.loadPorts[0].type; }), "中身が壊れています"],
     ["ログが文字でない", edit((f) => { f.log = null; }), "中身が壊れています"],
     ["進捗の状態が違う", edit((f) => { f.progress.state = "done"; }), "中身が壊れています"],

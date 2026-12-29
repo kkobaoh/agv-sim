@@ -1,11 +1,20 @@
-export interface SimulationConfig {
-  agvCount: number;
-  equipmentCount: number;
-  durationMin: number;
-  /** 以下は標準時間の計算にも使う */
+/** AGVの性能。標準の走行時間と、受け渡し時間の計算に使う */
+export interface AgvSpec {
   agvSpeedMmPerSec: number;
   hoistSpeedMmPerSec: number;
   transferFixedSec: number;
+}
+
+/** シミュレータへの指示。台数と時間に、AGVの性能を合わせたもの */
+export interface SimulationConfig extends AgvSpec {
+  agvCount: number;
+  equipmentCount: number;
+  durationMin: number;
+}
+
+/** 設定から、AGVの性能だけを取り出す */
+export function toAgvSpec({ agvSpeedMmPerSec, hoistSpeedMmPerSec, transferFixedSec }: AgvSpec): AgvSpec {
+  return { agvSpeedMmPerSec, hoistSpeedMmPerSec, transferFixedSec };
 }
 
 export type RunState = "running" | "completed" | "cancelled";

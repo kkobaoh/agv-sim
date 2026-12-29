@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { RunData } from "../../hooks/watchRun";
-import { createRunData, InputFileError, type AgvSpec } from "./createRunData";
+import type { AgvSpec } from "../../types/simulation";
+import { createRunData, InputFileError } from "./createRunData";
 
 /** 選んだログとマップを読む。読めなければ、前の結果を残したまま error を出す */
 export function useLogAnalysis() {

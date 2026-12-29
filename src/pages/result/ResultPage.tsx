@@ -3,7 +3,6 @@ import { Layout } from "../../components/Layout";
 import { useResultFile } from "../../hooks/useResultFile";
 import { useRunData } from "../../hooks/useSimulationAnalysis";
 import { getRunId } from "../../lib/urls";
-import { downloadResultFile } from "../../resultFile/downloadResultFile";
 import { ResultFileButtons } from "./ResultFileButtons";
 import { RunResult } from "./RunResult";
 
@@ -16,10 +15,7 @@ export function ResultPage() {
   const fetchError = file.opened ? null : fetched.error;
   return (
     <Layout title="シミュレーション結果">
-      <ResultFileButtons
-        onDownload={data && (() => downloadResultFile(data))}
-        onOpen={file.open}
-      />
+      <ResultFileButtons onOpen={file.open} />
       {file.error && <ErrorMessage message={file.error} />}
       {fetchError && <ErrorMessage message={fetchError} />}
       {!data && !runId && <p>「結果ファイルを開く」から、ダウンロードした結果ファイルを選んでください。</p>}

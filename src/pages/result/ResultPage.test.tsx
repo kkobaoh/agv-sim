@@ -25,12 +25,12 @@ it("結果ファイルを開くと結果を出し、同じ中身をダウンロ�
   const downloadTextFile = vi.spyOn(download, "downloadTextFile").mockImplementation(() => {});
   render(<ResultPage />);
   choose(formatResultFile(data));
-  expect(await screen.findByText(/ファイルから表示・完了・1時間0分・AGV 5台・装置 6台/)).toBeTruthy();
+  expect(await screen.findByText(/ファイルから表示・完了・1時間0分・AGV 5台・装置 8台/)).toBeTruthy();
   expect(screen.getByText("通路のヒートマップ")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "結果をダウンロード" }));
   const [fileName, text] = downloadTextFile.mock.calls[0]!;
-  expect(fileName).toBe("agv-sim-result_agv5_eq6_60min.json");
+  expect(fileName).toBe("agv-sim-result_agv5_eq8_60min.json");
   expect(parseResultFile(text)).toEqual(data);
 });
 

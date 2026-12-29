@@ -21,10 +21,7 @@ const shapeOf = (checks: Record<string, Check>): Check => (value) => {
   return Object.entries(checks).every(([key, check]) => check(record[key]));
 };
 
-const isConfig = shapeOf({
-  agvCount: isInteger, equipmentCount: isInteger, durationMin: isNumber,
-  agvSpeedMmPerSec: isNumber, hoistSpeedMmPerSec: isNumber, transferFixedSec: isNumber,
-});
+const isSpec = shapeOf({ agvSpeedMmPerSec: isNumber, hoistSpeedMmPerSec: isNumber, transferFixedSec: isNumber });
 
 const isPoint = shapeOf({ id: isInteger, panelType: oneOf("normal", "transfer", "standby", "specialTransfer") });
 const isEdge = shapeOf({
@@ -45,7 +42,7 @@ const isProgress = shapeOf({
   state: oneOf("running", "completed", "cancelled"), elapsedSec: isNumber, durationSec: isNumber,
 });
 
-const isRunDataShape = shapeOf({ config: isConfig, map: isMapShape, progress: isProgress, logText: isString });
+const isRunDataShape = shapeOf({ spec: isSpec, map: isMapShape, progress: isProgress, logText: isString });
 
 /** 外から来た値が、結果画面を出すのに必要な情報の形をしているか */
 export const isRunData = (value: unknown): value is RunData => isRunDataShape(value);
