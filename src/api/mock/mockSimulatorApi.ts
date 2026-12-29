@@ -1,5 +1,5 @@
 import type { SimulationLogs } from "../../types/log";
-import type { SimulationConfig } from "../../types/simulation";
+import type { SimulationConfig, SimulationProgress } from "../../types/simulation";
 import { formatSimulatorLog } from "../../log/readers/simulatorReader";
 import type { SimulatorApi } from "../simulatorApi";
 import { createMockMap } from "./mockMap";
@@ -36,6 +36,14 @@ function elapsedOf(run: StoredRun): number {
   return Math.floor(ratio * run.config.durationMin * 60);
 }
 
+/** 今の進捗。時間いっぱいまで進んだら完了、その前に中止されていたら中止 */
+function progressOf(run: StoredRun): SimulationProgress {
+  const elapsedSec = elapsedOf(run);
+  const durationSec = run.config.durationMin * 60;
+  const state = elapsedSec >= durationSec ? "completed" : run.cancelledAt !== null ? "cancelled" : "running";
+  return { state, elapsedSec, durationSec };
+}
+
 /** 保存した実行がないときの知らせ */
 export const RUN_NOT_FOUND = "この実行は見つかりません。もう一度シミュレーションを開始してください。";
 
@@ -65,17 +73,14 @@ export function createMockSimulatorApi(store: RunStore): SimulatorApi {
       return createMockMap(load(runId).config.equipmentCount);
     },
     async getProgress(runId) {
-      const run = load(runId);
-      const elapsedSec = elapsedOf(run);
-      const durationSec = run.config.durationMin * 60;
-      const state = elapsedSec >= durationSec ? "completed" : run.cancelledAt !== null ? "cancelled" : "running";
-      return { state, elapsedSec, durationSec };
+      return progressOf(load(runId));
     },
     async getLogFile(runId) {
       const run = load(runId);
       const logs = cache.get(runId) ?? simulate(run.config);
       cache.set(runId, logs);
-      return formatSimulatorLog({ ...logs, endSec: elapsedOf(run) }, run.startedAt);
+      const { state, elapsedSec } = progressOf(run);
+      return formatSimulatorLog({ ...logs, endSec: elapsedSec }, run.startedAt, state !== "running");
     },
   };
 }

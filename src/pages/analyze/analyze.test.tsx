@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { analyzeRun } from "../../analysis/analyzeRun";
+import { analyzeRun } from "../../analysis/analyzeLogs";
 import * as download from "../../lib/downloadTextFile";
 import { formatResultFile, parseResultFile } from "../../resultFile/resultFile";
 import { sampleRunData } from "../../stories/sampleData";
@@ -17,10 +17,10 @@ const mapText = JSON.stringify(sample.map);
 const spec = { agvSpeedMmPerSec: 500, hoistSpeedMmPerSec: 200, transferFixedSec: 6 };
 
 describe("createRunData", () => {
-  it("時間はログの最後の行までとし、完了したものとして扱う", () => {
+  it("時間は終了のログまでとし、完了したものとして扱う", () => {
     const data = createRunData(sample.logText, mapText, spec);
     expect(data).toMatchObject({ spec, map: sample.map, logText: sample.logText });
-    expect(data.progress).toEqual({ state: "completed", elapsedSec: 3598, durationSec: 3598 });
+    expect(data.progress).toEqual({ state: "completed", elapsedSec: 3600, durationSec: 3600 });
   });
 
   it("シミュレータで出した結果と、同じ解析になる", () => {

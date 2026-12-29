@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { analyzeRun } from "../analysis/analyzeRun";
+import { analyzeRun } from "../analysis/analyzeLogs";
 import type { Analysis } from "../types/analysis";
 import { watchRun, type RunData } from "./watchRun";
 

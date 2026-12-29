@@ -1,8 +1,8 @@
-import type { Activity, AgvSegment, GoalChange, Pass, StuckStop, Transfer } from "../types/analysis";
-import type { AgvLog, MoveLog } from "../types/log";
-import type { PointId } from "../types/map";
+import type { Activity, AgvSegment, GoalChange, Pass, StuckStop, Transfer } from "../../types/timeline";
+import type { AgvLog, MoveLog } from "../../types/log";
+import type { PointId } from "../../types/map";
 import { classifyActivity, type AgvSituation } from "./classifyActivity";
-import { sum } from "../lib/collections";
+import { sum } from "../../lib/collections";
 import { findHandover, type PortEvent } from "./portEvents";
 
 /** AGV1台分の「起きたこと」 */

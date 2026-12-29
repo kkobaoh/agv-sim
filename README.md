@@ -26,9 +26,11 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 
 1. `src/log/readers/` に、`simulatorReader.ts` を手本にしてファイルを作る
    - `readTime`：行から日時を取り出す
+   - `startPattern`：開始のログの行に合う形。この行の日時が0秒になる
+   - `endPattern`：終了のログの行に合う形。この行の日時が終わりの時刻になる
    - `rules`：「この正規表現に合う行は、この出来事」の表。出来事は、移動・回転・目的地・状態・装置の知らせの5種類（`src/types/log.ts`）
    - `unknownLines`：関係のない行が混ざるログなら `"ignore"`
-2. `parseLogFile` に、その読み取り役を渡す（`src/analysis/analyzeRun.ts`）。書式が2つ以上になったら、ログの中身から選ぶ仕組みを足す
+2. `parseLogFile` に、その読み取り役を渡す（`src/analysis/analyzeLogs.ts` の `analyzeRun`）。書式が2つ以上になったら、ログの中身から選ぶ仕組みを足す
 
 ログに足りない出来事があると、出せない数字がある。回転がなければ旋回時間は0になり、目的地がなければ止まっている時間はすべて待機になる。
 
@@ -39,7 +41,10 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 ## 構成
 
 - `src/log/` `.log` ファイルの読み取り。日時を、開始からの経過時間に直す。書式ごとの読み方は `readers/` にある
-- `src/analysis/` ログの解析。Reactに依存しない純粋関数
+- `src/analysis/` ログの解析。Reactに依存しない純粋関数。計算の段階ごとにフォルダを分けている
+  - `analyzeLogs.ts` 入口。下の2つを順に呼ぶ
+  - `timeline/` ログを「起きたこと」に直す（AGVごとの追跡、装置の知らせとロードポートの結び付け）
+  - `stats/` 「起きたこと」を集計する（AGV・通路・ポイント・装置、搬送、全体のまとめ、警告）
 - `src/map/` ヒートマップ。`buildFloor.ts` が床の形、`heatPlaces.ts` が色と値を計算し、`layers/` は描くだけ。色と比率は FlowHub のマップに合わせる
 - `src/resultFile/` 結果ファイルの書き出しと読み取り。外から来たファイルは形を確かめてから使う
 - `src/api/` `SimulatorApi` がAPIの取り決め。`VITE_API_BASE` があればHTTP、なければモックを使う
@@ -49,12 +54,14 @@ npm run build:api        # dist/ に出力（HTTPのAPIにつなぐ。つなぎ�
 ## 解析の流れ
 
 ```
-.log → ログ（parseLogFile）→ タイムライン（buildTimeline）→ 集計（〜Stats）→ 全体のまとめ（summarize）
+.log ──→ ログ ──────→ タイムライン ──→ 集計・全体のまとめ・警告
+     src/log/      analysis/timeline/   analysis/stats/
 ```
 
+- 型も同じ分け方で、ログは `types/log.ts`、タイムラインは `types/timeline.ts`、集計は `types/analysis.ts`
 - タイムラインは、ログから読み取った「起きたこと」（区間、通過、受け渡し、目的地の変更、装置の呼び出しなど）
 - 集計（AGV・通路・ポイント・装置）は、タイムラインとマップだけを読む。元のログは読まない
-- 警告は `warnings.ts` がタイムラインから作る
+- 警告は `stats/warnings.ts` がタイムラインから作る
 - 画面は計算をせず、`analyzeLogs` の結果を表示するだけ
 
 ## 解析のルール

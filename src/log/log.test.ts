@@ -6,7 +6,8 @@ import { DEFAULT_CONFIG } from "../pages/setup/validateConfig";
 import { formatSimulatorLog } from "./readers/simulatorReader";
 import { parseLogFile } from "./parseLogFile";
 
-const text = `2026-12-28 23:59:50.000 MOVE AGV1 101
+const text = `2026-12-28 23:59:50.000 START
+2026-12-28 23:59:50.000 MOVE AGV1 101
 2026-12-28 23:59:50.000 GOAL AGV1 102
 2026-12-28 23:59:54.500 ROTATE AGV1
 2026-12-29 00:00:02.000 MOVE AGV1 102
@@ -16,7 +17,7 @@ const text = `2026-12-28 23:59:50.000 MOVE AGV1 101
 `;
 
 describe("parseLogFile", () => {
-  it("最初の行からの差を経過時間にする（日付をまたいでもよい）", () => {
+  it("開始のログからの差を経過時間にする（日付をまたいでもよい）", () => {
     expect(parseLogFile(text, 0)).toEqual({
       entries: [
         { kind: "move", timeSec: 0, agvId: "AGV1", pointId: 101 },
@@ -32,12 +33,12 @@ describe("parseLogFile", () => {
     });
   });
 
-  it("最後のログのあとも、進捗の経過時間までを終わりとする", () => {
+  it("終了のログがなければ、進捗の経過時間と最後の行の遅いほうを終わりとする", () => {
     expect(parseLogFile(text, 60).endSec).toBe(60);
   });
 
   it("Windowsの改行や、区切りの違う日時も読む", () => {
-    const windows = "2026/12/28 09:00:00,250 MOVE AGV1 101\r\n2026-12-28T09:00:01 ROTATE AGV1\r\n";
+    const windows = "2026/12/28 09:00:00,250 START\r\n2026/12/28 09:00:00,250 MOVE AGV1 101\r\n2026-12-28T09:00:01 ROTATE AGV1\r\n";
     expect(parseLogFile(windows, 0)).toMatchObject({ entries: [{ kind: "move" }, { kind: "rotate", timeSec: 0.75 }], warnings: [] });
   });
 
@@ -50,8 +51,41 @@ describe("parseLogFile", () => {
   });
 
   it("行の順が前後していても、時刻の順に並べる", () => {
-    const swapped = "2026-12-28 09:00:00 MOVE AGV1 101\n2026-12-28 09:00:05 MOVE AGV1 103\n2026-12-28 09:00:03 MOVE AGV1 102\n";
+    const swapped = "2026-12-28 09:00:00 START\n2026-12-28 09:00:00 MOVE AGV1 101\n2026-12-28 09:00:05 MOVE AGV1 103\n2026-12-28 09:00:03 MOVE AGV1 102\n";
     expect(parseLogFile(swapped, 0).entries.map((e) => e.timeSec)).toEqual([0, 3, 5]);
+  });
+
+  it("開始のログより前の行は使わず、開始のログの日時を0秒にする", () => {
+    const withPreparation = "こわれた行\n2026-12-28 08:50:00 STATUS AGV1 charging\n2026-12-28 09:00:00 START\n2026-12-28 09:00:03 MOVE AGV1 101\n";
+    expect(parseLogFile(withPreparation, 0)).toEqual({
+      entries: [{ kind: "move", timeSec: 3, agvId: "AGV1", pointId: 101 }], endSec: 3, warnings: [],
+    });
+  });
+
+  it("開始のログが2つあれば、最初のものを使う", () => {
+    const twice = "2026-12-28 09:00:00 START\n2026-12-28 09:00:05 START\n2026-12-28 09:00:08 MOVE AGV1 101\n";
+    expect(parseLogFile(twice, 0)).toMatchObject({ entries: [{ timeSec: 8 }], warnings: [expect.stringContaining("読めない行が1行")] });
+  });
+
+  it("開始のログがなければ、最初の行を開始とみなして警告する", () => {
+    const noStart = "2026-12-28 09:00:00 MOVE AGV1 101\n2026-12-28 09:00:04 ROTATE AGV1\n";
+    expect(parseLogFile(noStart, 0)).toMatchObject({
+      entries: [{ timeSec: 0 }, { timeSec: 4 }], warnings: ["ログに開始のログがありません。最初の行を開始とみなしました"],
+    });
+  });
+
+  it("終了のログの日時を終わりとし、そのあとの行は使わない", () => {
+    const ended = `${text}2026-12-29 00:00:50 END\n2026-12-29 00:01:00 MOVE AGV1 103\n`;
+    const logs = parseLogFile(ended, 0);
+    expect(logs).toMatchObject({ endSec: 60, warnings: [] });
+    expect(logs.entries).toHaveLength(7);
+    expect(parseLogFile(ended, 999).endSec).toBe(60); // 進捗の経過時間より、終了のログを優先する
+  });
+
+  it("実行中のモックのログには終了のログがなく、終わったら付く", () => {
+    const logs = simulate({ ...DEFAULT_CONFIG, durationMin: 5 });
+    expect(formatSimulatorLog(logs, 0, false)).not.toContain("END");
+    expect(formatSimulatorLog(logs, 0, true).trimEnd().split("\n").at(-1)).toBe("1970-01-01 00:05:00.000 END");
   });
 
   it("まだ何も書かれていないログも読める", () => {
@@ -60,6 +94,6 @@ describe("parseLogFile", () => {
 
   it("モックのログは、書き出して読み直しても変わらない", () => {
     const logs = simulate(DEFAULT_CONFIG);
-    expect(parseLogFile(formatSimulatorLog(logs, Date.UTC(2026, 11, 28)), logs.endSec)).toEqual(logs);
+    expect(parseLogFile(formatSimulatorLog(logs, Date.UTC(2026, 11, 28), true), 0)).toEqual(logs);
   });
 });

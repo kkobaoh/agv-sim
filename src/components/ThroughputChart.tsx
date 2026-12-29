@@ -1,4 +1,4 @@
-import { throughput } from "../analysis/transports";
+import { throughput } from "../analysis/stats/transports";
 import type { Transport } from "../types/analysis";
 
 const BUCKET_MIN = 5;

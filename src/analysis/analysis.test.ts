@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { AgvStatus, EquipmentEventType, LogEntry, SimulationLogs } from "../types/log";
 import type { MapInfo } from "../types/map";
 import { analyzeLogs } from "./analyzeLogs";
-import { buildTimeline } from "./buildTimeline";
-import { classifyActivity } from "./classifyActivity";
-import { standardTransferSec } from "./equipmentStats";
-import { throughput } from "./transports";
+import { buildTimeline } from "./timeline/buildTimeline";
+import { classifyActivity } from "./timeline/classifyActivity";
+import { standardTransferSec } from "./stats/equipmentStats";
+import { throughput } from "./stats/transports";
 
 const map: MapInfo = {
   points: [

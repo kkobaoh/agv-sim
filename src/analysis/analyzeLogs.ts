@@ -1,15 +1,17 @@
+import type { RunData } from "../hooks/watchRun";
+import { parseLogFile } from "../log/parseLogFile";
 import type { Analysis } from "../types/analysis";
 import type { SimulationLogs } from "../types/log";
 import type { MapInfo } from "../types/map";
 import type { AgvSpec } from "../types/simulation";
-import { agvStats } from "./agvStats";
-import { buildTimeline } from "./buildTimeline";
-import { edgeStats } from "./edgeStats";
-import { equipmentStats } from "./equipmentStats";
-import { pointStats } from "./pointStats";
-import { summarize } from "./summarize";
-import { toTransports } from "./transports";
-import { findWarnings } from "./warnings";
+import { agvStats } from "./stats/agvStats";
+import { buildTimeline } from "./timeline/buildTimeline";
+import { edgeStats } from "./stats/edgeStats";
+import { equipmentStats } from "./stats/equipmentStats";
+import { pointStats } from "./stats/pointStats";
+import { summarize } from "./stats/summarize";
+import { toTransports } from "./stats/transports";
+import { findWarnings } from "./stats/warnings";
 
 /**
  * 解析の入口。画面はこの関数の結果だけを使う。
@@ -29,4 +31,9 @@ export function analyzeLogs(logs: SimulationLogs, map: MapInfo, spec: AgvSpec): 
     transports,
     warnings: [...logs.warnings, ...findWarnings(timeline, map)],
   };
+}
+
+/** 実行の情報から、.log を読んで解析する */
+export function analyzeRun({ logText, progress, map, spec }: RunData): Analysis {
+  return analyzeLogs(parseLogFile(logText, progress.elapsedSec), map, spec);
 }

@@ -1,4 +1,4 @@
-import { ACTIVITIES, type Activity } from "../types/analysis";
+import { ACTIVITIES, type Activity } from "../types/timeline";
 
 /** 行動ごとの呼び名と色。隣り合う色は色覚多様性でも見分けられる並びなので、行動の順番（ACTIVITIES）を変えない */
 const STYLES: Record<Activity, { label: string; color: string }> = {

@@ -1,8 +1,9 @@
-import type { EdgeStat, Timeline } from "../types/analysis";
-import type { Edge, MapInfo } from "../types/map";
-import { edgeKey, keyOfEdge } from "./edgeKey";
-import type { AgvSpec } from "../types/simulation";
-import { groupBy, sum } from "../lib/collections";
+import type { EdgeStat } from "../../types/analysis";
+import type { Timeline } from "../../types/timeline";
+import type { Edge, MapInfo } from "../../types/map";
+import { edgeKey, keyOfEdge } from "../edgeKey";
+import type { AgvSpec } from "../../types/simulation";
+import { groupBy, sum } from "../../lib/collections";
 
 /** 通路のキーから距離（mm）を引けるようにする */
 export function toDistanceMap(edges: Edge[]): Map<string, number> {

@@ -1,7 +1,8 @@
-import { ACTIVITIES, type Activity, type AgvSegment, type AgvStat, type Pass, type Timeline } from "../types/analysis";
-import type { MapInfo } from "../types/map";
-import { groupBy, sum } from "../lib/collections";
-import { edgeKey } from "./edgeKey";
+import { type AgvStat } from "../../types/analysis";
+import { ACTIVITIES, type Activity, type AgvSegment, type Pass, type Timeline } from "../../types/timeline";
+import type { MapInfo } from "../../types/map";
+import { groupBy, sum } from "../../lib/collections";
+import { edgeKey } from "../edgeKey";
 import { toDistanceMap } from "./edgeStats";
 
 /** AGVごとに、行動別の時間、走った距離、目的地の変更回数を集計する */
