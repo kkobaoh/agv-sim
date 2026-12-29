@@ -1,14 +1,10 @@
 import type { PointId } from "./map";
 
-export type Activity =
-  | "loadedRun"
-  | "emptyRun"
-  | "turning"
-  | "transferring"
-  | "waitingPermit"
-  | "charging"
-  | "congested"
-  | "idle";
+/** AGVの行動。画面には、この順で並べる */
+export const ACTIVITIES = [
+  "loadedRun", "emptyRun", "turning", "transferring", "waitingPermit", "charging", "congested", "idle",
+] as const;
+export type Activity = (typeof ACTIVITIES)[number];
 
 /** AGVの状態が変わらない1区間 */
 export interface AgvSegment {

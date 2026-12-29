@@ -1,5 +1,6 @@
 import type { RunData } from "../hooks/watchRun";
-import type { MapInfo } from "../types/map";
+import { EDGE_DIRECTIONS, LOAD_PORT_TYPES, PANEL_TYPES, type MapInfo } from "../types/map";
+import { RUN_STATES } from "../types/simulation";
 
 /** 値が期待した形かを確かめる関数 */
 type Check = (value: unknown) => boolean;
@@ -23,13 +24,13 @@ const shapeOf = (checks: Record<string, Check>): Check => (value) => {
 
 const isSpec = shapeOf({ agvSpeedMmPerSec: isNumber, hoistSpeedMmPerSec: isNumber, transferFixedSec: isNumber });
 
-const isPoint = shapeOf({ id: isInteger, panelType: oneOf("normal", "transfer", "standby", "specialTransfer") });
+const isPoint = shapeOf({ id: isInteger, panelType: oneOf(...PANEL_TYPES) });
 const isEdge = shapeOf({
   pointA: isInteger, pointB: isInteger, angleDeg: isNumber, distanceMm: isNumber,
-  direction: oneOf("aToB", "bToA", "both"),
+  direction: oneOf(...EDGE_DIRECTIONS),
 });
 const isLoadPort = shapeOf({
-  id: isString, equipmentId: isString, type: oneOf("load", "unload", "both"),
+  id: isString, equipmentId: isString, type: oneOf(...LOAD_PORT_TYPES),
   pointId: isInteger, transferHeightMm: isNumber,
 });
 const isMapShape = shapeOf({ points: listOf(isPoint), edges: listOf(isEdge), loadPorts: listOf(isLoadPort) });
@@ -39,7 +40,7 @@ export const isMap = (value: unknown): value is MapInfo => isMapShape(value);
 
 
 const isProgress = shapeOf({
-  state: oneOf("running", "completed", "cancelled"), elapsedSec: isNumber, durationSec: isNumber,
+  state: oneOf(...RUN_STATES), elapsedSec: isNumber, durationSec: isNumber,
 });
 
 const isRunDataShape = shapeOf({ spec: isSpec, map: isMapShape, progress: isProgress, logText: isString });

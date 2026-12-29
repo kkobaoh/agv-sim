@@ -1,9 +1,6 @@
-import type { AgvStatus, EquipmentEventType } from "../../types/log";
+import { AGV_STATUSES, EQUIPMENT_EVENT_TYPES } from "../../types/log";
 import type { PointId } from "../../types/map";
 import { readTimeAtLineStart, type LogReader } from "../logReader";
-
-const AGV_STATUSES: AgvStatus[] = ["moving", "stopped", "charging", "transferring"];
-const EQUIPMENT_EVENT_TYPES: EquipmentEventType[] = ["receiveReady", "unloadReady", "workReceived", "workHandedOver"];
 
 /** 文字をポイントの番号にする。整数でなければ null */
 const toPointId = (value: string): PointId | null => (/^\d+$/.test(value) ? Number(value) : null);

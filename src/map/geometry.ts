@@ -1,4 +1,5 @@
 import { edgeKey } from "../analysis/edgeStats";
+import { sum } from "../lib/collections";
 import type { Edge, PointId } from "../types/map";
 import type { PointLayout } from "./buildLayout";
 
@@ -38,7 +39,7 @@ export function edgeLines(edges: Edge[], positions: PointPositions): DrawEdge[] 
 /** 文字の幅の目安。半角は全角の半分ほどで数える */
 export function textWidth(text: string, fontSize: number): number {
   const lengths = [...text].map((char) => (char.codePointAt(0)! < 0x80 ? 0.56 : 1));
-  return lengths.reduce((sum, length) => sum + length, 0) * fontSize;
+  return sum(lengths) * fontSize;
 }
 
 /** すべての四角が、余白つきで収まる表示範囲（SVGのviewBox） */

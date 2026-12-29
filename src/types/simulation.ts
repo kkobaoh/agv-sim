@@ -17,7 +17,8 @@ export function toAgvSpec({ agvSpeedMmPerSec, hoistSpeedMmPerSec, transferFixedS
   return { agvSpeedMmPerSec, hoistSpeedMmPerSec, transferFixedSec };
 }
 
-export type RunState = "running" | "completed" | "cancelled";
+export const RUN_STATES = ["running", "completed", "cancelled"] as const;
+export type RunState = (typeof RUN_STATES)[number];
 
 export interface SimulationProgress {
   state: RunState;

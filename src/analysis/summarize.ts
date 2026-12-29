@@ -1,5 +1,5 @@
 import type { AgvStat, Summary, Timeline, Transport } from "../types/analysis";
-import { sum } from "./collections";
+import { sum } from "../lib/collections";
 
 /** 全体の成績を、AGVごとの集計と搬送の一覧からまとめる */
 export function summarize(timeline: Timeline, agvs: AgvStat[], transports: Transport[]): Summary {

@@ -1,7 +1,7 @@
 import type { EdgeStat, Timeline } from "../types/analysis";
 import type { Edge, MapInfo, PointId } from "../types/map";
 import type { AgvSpec } from "../types/simulation";
-import { groupBy, sum } from "./collections";
+import { groupBy, sum } from "../lib/collections";
 
 /** 向きを区別しない通路のキー */
 export const edgeKey = (a: PointId, b: PointId) => (a < b ? `${a}|${b}` : `${b}|${a}`);

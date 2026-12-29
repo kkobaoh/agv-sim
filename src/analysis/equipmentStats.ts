@@ -1,7 +1,7 @@
 import type { EquipmentStat, Timeline, TransferRequest } from "../types/analysis";
 import type { LoadPort, MapInfo } from "../types/map";
 import type { AgvSpec } from "../types/simulation";
-import { groupBy, sum } from "./collections";
+import { groupBy, sum } from "../lib/collections";
 
 /** 標準の受け渡し時間 = 高さの往復 + 固定時間 */
 export function standardTransferSec(heightMm: number, spec: AgvSpec): number {

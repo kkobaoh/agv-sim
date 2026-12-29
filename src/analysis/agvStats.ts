@@ -1,11 +1,7 @@
-import type { Activity, AgvSegment, AgvStat, Pass, Timeline } from "../types/analysis";
+import { ACTIVITIES, type Activity, type AgvSegment, type AgvStat, type Pass, type Timeline } from "../types/analysis";
 import type { MapInfo } from "../types/map";
-import { groupBy, sum } from "./collections";
+import { groupBy, sum } from "../lib/collections";
 import { edgeKey, toDistanceMap } from "./edgeStats";
-
-const ACTIVITIES: Activity[] = [
-  "loadedRun", "emptyRun", "turning", "transferring", "waitingPermit", "charging", "congested", "idle",
-];
 
 /** AGVごとに、行動別の時間、走った距離、目的地の変更回数を集計する */
 export function agvStats(timeline: Timeline, map: MapInfo): AgvStat[] {
