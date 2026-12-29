@@ -3,7 +3,7 @@ import { analyzeLogs } from "../analysis/analyzeLogs";
 import { createMockMap } from "../api/mock/mockMap";
 import { simulate } from "../api/mock/simulate";
 import { DEFAULT_CONFIG } from "../pages/setup/validateConfig";
-import { formatLogFile } from "./formatLogFile";
+import { formatSimulatorLog } from "./readers/simulatorReader";
 import { parseLogFile } from "./parseLogFile";
 
 const text = `2026-12-28 23:59:50.000 MOVE AGV1 101
@@ -60,6 +60,6 @@ describe("parseLogFile", () => {
 
   it("モックのログは、書き出して読み直しても変わらない", () => {
     const logs = simulate(DEFAULT_CONFIG);
-    expect(parseLogFile(formatLogFile(logs, Date.UTC(2026, 11, 28)), logs.endSec)).toEqual(logs);
+    expect(parseLogFile(formatSimulatorLog(logs, Date.UTC(2026, 11, 28)), logs.endSec)).toEqual(logs);
   });
 });

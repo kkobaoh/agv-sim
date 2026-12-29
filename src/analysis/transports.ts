@@ -6,9 +6,9 @@ export function toTransports(transfers: Transfer[]): Transport[] {
   const transports: Transport[] = [];
   for (const t of [...transfers].sort((a, b) => a.startSec - b.startSec)) {
     const pickup = pickups.get(t.agvId);
-    if (t.kind === "pickup") {
+    if (t.result === "pickup") {
       pickups.set(t.agvId, t);
-    } else if (pickup) {
+    } else if (t.result === "dropoff" && pickup) {
       transports.push({
         agvId: t.agvId, from: pickup.pointId, to: t.pointId,
         pickedUpSec: pickup.startSec, droppedOffSec: t.endSec,

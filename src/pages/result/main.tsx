@@ -1,10 +1,4 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "../../index.css";
+import { renderPage } from "../renderPage";
 import { ResultPage } from "./ResultPage";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ResultPage />
-  </StrictMode>,
-);
+renderPage(<ResultPage />);

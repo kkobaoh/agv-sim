@@ -40,7 +40,8 @@ export interface GoalLog {
   goalPointId: PointId | null;
 }
 
-export type AgvStatus = "moving" | "stopped" | "charging" | "transferring";
+export const AGV_STATUSES = ["moving", "stopped", "charging", "transferring"] as const;
+export type AgvStatus = (typeof AGV_STATUSES)[number];
 
 /** AGVの状態が変わった */
 export interface StatusLog {
@@ -51,11 +52,13 @@ export interface StatusLog {
 }
 
 /** 装置から見た向きで書く */
-export type EquipmentEventType =
-  | "receiveReady" // 次のワークを投入できるようになった
-  | "unloadReady" // 加工が終わり、ワークを取り出せるようになった
-  | "workReceived" // AGVからワークを受け取った
-  | "workHandedOver"; // AGVへワークを渡した
+export const EQUIPMENT_EVENT_TYPES = [
+  "receiveReady", // 次のワークを投入できるようになった
+  "unloadReady", // 加工が終わり、ワークを取り出せるようになった
+  "workReceived", // AGVからワークを受け取った
+  "workHandedOver", // AGVへワークを渡した
+] as const;
+export type EquipmentEventType = (typeof EQUIPMENT_EVENT_TYPES)[number];
 
 /** 装置から知らせが出た */
 export interface EquipmentLog {

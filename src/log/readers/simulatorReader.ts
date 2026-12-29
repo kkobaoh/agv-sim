@@ -1,16 +1,13 @@
-import type { AgvStatus, EquipmentEventType } from "../../types/log";
+import { AGV_STATUSES, EQUIPMENT_EVENT_TYPES, type LogEntry, type SimulationLogs } from "../../types/log";
 import type { PointId } from "../../types/map";
 import { readTimeAtLineStart, type LogReader } from "../logReader";
-
-const AGV_STATUSES: AgvStatus[] = ["moving", "stopped", "charging", "transferring"];
-const EQUIPMENT_EVENT_TYPES: EquipmentEventType[] = ["receiveReady", "unloadReady", "workReceived", "workHandedOver"];
 
 /** 文字をポイントの番号にする。整数でなければ null */
 const toPointId = (value: string): PointId | null => (/^\d+$/.test(value) ? Number(value) : null);
 
 /**
  * シミュレータの .log の読み取り役。書式は仮のもの（docs/api.md）。
- * 1行に1件で、「日時 種類 ID 値」を空白で区切る。formatLogFile.ts がこの逆
+ * 1行に1件で、「日時 種類 ID 値」を空白で区切る。書く側は、下の formatSimulatorLog
  */
 export const simulatorReader: LogReader = {
   name: "シミュレータ",
@@ -53,3 +50,30 @@ export const simulatorReader: LogReader = {
     },
   ],
 };
+
+/** ログをシミュレータの .log の書式にする。simulatorReader の逆で、モックが使う。endSec までの行だけを書く */
+export function formatSimulatorLog(logs: SimulationLogs, startedAt: number): string {
+  return logs.entries
+    .filter(({ timeSec }) => timeSec <= logs.endSec)
+    .map((entry) => `${formatTimestamp(startedAt + entry.timeSec * 1000)} ${formatEntry(entry)}\n`)
+    .join("");
+}
+
+/** 日時より後ろの「種類 ID 値」 */
+function formatEntry(entry: LogEntry): string {
+  switch (entry.kind) {
+    case "move":
+      return `MOVE ${entry.agvId} ${entry.pointId}`;
+    case "rotate":
+      return `ROTATE ${entry.agvId}`;
+    case "goal":
+      return `GOAL ${entry.agvId} ${entry.goalPointId ?? "-"}`;
+    case "status":
+      return `STATUS ${entry.agvId} ${entry.status}`;
+    case "equipment":
+      return `EQUIPMENT ${entry.equipmentId} ${entry.type}`;
+  }
+}
+
+/** 「2026-12-28 09:00:00.000」の形（協定世界時） */
+const formatTimestamp = (ms: number) => new Date(ms).toISOString().replace("T", " ").replace("Z", "");

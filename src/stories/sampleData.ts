@@ -1,5 +1,6 @@
 import type { RunData } from "../hooks/watchRun";
-import { formatLogFile } from "../log/formatLogFile";
+import { toAgvSpec } from "../types/simulation";
+import { formatSimulatorLog } from "../log/readers/simulatorReader";
 import { analyzeLogs } from "../analysis/analyzeLogs";
 import { createMockMap } from "../api/mock/mockMap";
 import { simulate } from "../api/mock/simulate";
@@ -17,9 +18,9 @@ export function sampleAnalysis(agvCount = DEFAULT_CONFIG.agvCount) {
 export function sampleRunData(): RunData {
   const logs = simulate(DEFAULT_CONFIG);
   return {
-    config: DEFAULT_CONFIG,
+    spec: toAgvSpec(DEFAULT_CONFIG),
     map: sampleMap,
     progress: { state: "completed", elapsedSec: logs.endSec, durationSec: logs.endSec },
-    logText: formatLogFile(logs, 0),
+    logText: formatSimulatorLog(logs, 0),
   };
 }

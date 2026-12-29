@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { simulatorApi } from "../../api";
+import { PRIMARY_BUTTON } from "../../components/buttonStyles";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { Layout } from "../../components/Layout";
 import { Panel } from "../../components/Panel";
@@ -60,7 +61,7 @@ export function SetupPage({
         {startError && <ErrorMessage message="開始できませんでした。時間をおいて、もう一度お試しください。" />}
         <button
           type="submit" disabled={starting}
-          className="w-full rounded bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 disabled:opacity-50 sm:w-auto"
+          className={PRIMARY_BUTTON}
         >
           {starting ? "開始しています…" : "シミュレーションを開始"}
         </button>

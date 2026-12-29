@@ -1,14 +1,10 @@
 import type { PointId } from "./map";
 
-export type Activity =
-  | "loadedRun"
-  | "emptyRun"
-  | "turning"
-  | "transferring"
-  | "waitingPermit"
-  | "charging"
-  | "congested"
-  | "idle";
+/** AGVの行動。画面には、この順で並べる */
+export const ACTIVITIES = [
+  "loadedRun", "emptyRun", "turning", "transferring", "waitingPermit", "charging", "congested", "idle",
+] as const;
+export type Activity = (typeof ACTIVITIES)[number];
 
 /** AGVの状態が変わらない1区間 */
 export interface AgvSegment {
@@ -40,20 +36,19 @@ export interface StuckStop {
   congestedSec: number;
 }
 
-/** 装置の知らせで完了を確かめた受け渡し1回分。kindはAGVから見た向き */
+/** 受け渡し1回分。AGVが受け渡し中の状態だった間 */
 export interface Transfer {
   agvId: string;
   pointId: PointId;
-  kind: "pickup" | "dropoff";
   startSec: number;
   endSec: number;
-}
-
-/** 装置の知らせのないまま終わった（失敗した）受け渡し */
-export interface FailedTransfer {
-  agvId: string;
-  pointId: PointId;
-  endSec: number;
+  /**
+   * pickup = AGVが受け取った、dropoff = AGVが渡した（どちらも装置の知らせで確かめたもの）。
+   * failed = 装置の知らせがないまま終わった。ongoing = ログの終わりで、まだ途中
+   */
+  result: "pickup" | "dropoff" | "failed" | "ongoing";
+  /** 始まる前に、AGVがワークを持っていたか */
+  loadedBefore: boolean;
 }
 
 /** 目的地に着く前に、別の目的地へ変わった */
@@ -70,7 +65,7 @@ export interface TransferRequest {
   type: "receiveReady" | "unloadReady";
   timeSec: number;
   /** 知らせのあと、そのロードポートで最初に始まった受け渡し。まだなければnull */
-  answeredBy: AgvSegment | null;
+  answeredBy: Transfer | null;
 }
 
 /** ログから読み取った「起きたこと」。集計はすべて、これとマップから求める */
@@ -80,7 +75,6 @@ export interface Timeline {
   passes: Pass[];
   stuckStops: StuckStop[];
   transfers: Transfer[];
-  failedTransfers: FailedTransfer[];
   goalChanges: GoalChange[];
   requests: TransferRequest[];
 }

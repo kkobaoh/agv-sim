@@ -1,12 +1,12 @@
 import { simulatorApi } from "../api";
 import type { MapInfo } from "../types/map";
-import type { SimulationConfig, SimulationProgress } from "../types/simulation";
+import { toAgvSpec, type AgvSpec, type SimulationProgress } from "../types/simulation";
 
 const POLL_MS = 1000;
 
 /** 実行中に変わらない情報 */
 interface RunSetup {
-  config: SimulationConfig;
+  spec: AgvSpec;
   map: MapInfo;
 }
 
@@ -50,7 +50,7 @@ async function pollUntilFinished(runId: string, setup: RunSetup, signal: AbortSi
 /** 最初に1回だけ取る情報 */
 async function fetchSetup(runId: string): Promise<RunSetup> {
   const [config, map] = await Promise.all([simulatorApi.getConfig(runId), simulatorApi.getMap(runId)]);
-  return { config, map };
+  return { spec: toAgvSpec(config), map };
 }
 
 /** 今の進捗とログ。進捗を先に取るので、完了と分かった後のログは必ず最後まで揃っている */

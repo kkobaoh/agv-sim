@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import { createMockSimulatorApi, type StoredRun } from "../src/api/mock/mockSimulatorApi";
+import { createMockSimulatorApi, RUN_NOT_FOUND, type StoredRun } from "../src/api/mock/mockSimulatorApi";
 import { parseConfig, type ConfigInput } from "../src/pages/setup/validateConfig";
 
 /** docs/api.md のAPIの仮サーバー。中身はモック。止めると実行の記録は消える */
@@ -30,9 +30,7 @@ export function createStubHandler() {
       const [, id, name] = /^\/api\/runs\/([^/]+)\/(\w+)$/.exec(path) ?? [];
       if (!id || !name) return send(404, { message: "このURLはありません。" });
       const runId = decodeURIComponent(id);
-      if (!runs.has(runId)) {
-        return send(404, { message: "この実行は見つかりません。もう一度シミュレーションを開始してください。" });
-      }
+      if (!runs.has(runId)) return send(404, { message: RUN_NOT_FOUND });
       switch (`${req.method} ${name}`) {
         case "POST cancel":
           await api.cancel(runId);
