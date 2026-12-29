@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(simulatorApi, "getConfig").mockResolvedValue(DEFAULT_CONFIG);
   vi.spyOn(simulatorApi, "getMap").mockResolvedValue(createMockMap(1));
-  vi.spyOn(simulatorApi, "getLogFile").mockResolvedValue(formatSimulatorLog(simulate({ ...DEFAULT_CONFIG, durationMin: 5 }), 0));
+  vi.spyOn(simulatorApi, "getLogFile").mockResolvedValue(formatSimulatorLog(simulate({ ...DEFAULT_CONFIG, durationMin: 5 }), 0, false));
 });
 afterEach(() => {
   cleanup();

@@ -33,7 +33,7 @@ describe("parseLogFile", () => {
     });
   });
 
-  it("最後のログのあとも、進捗の経過時間までを終わりとする", () => {
+  it("終了のログがなければ、進捗の経過時間と最後の行の遅いほうを終わりとする", () => {
     expect(parseLogFile(text, 60).endSec).toBe(60);
   });
 
@@ -74,12 +74,26 @@ describe("parseLogFile", () => {
     });
   });
 
+  it("終了のログの日時を終わりとし、そのあとの行は使わない", () => {
+    const ended = `${text}2026-12-29 00:00:50 END\n2026-12-29 00:01:00 MOVE AGV1 103\n`;
+    const logs = parseLogFile(ended, 0);
+    expect(logs).toMatchObject({ endSec: 60, warnings: [] });
+    expect(logs.entries).toHaveLength(7);
+    expect(parseLogFile(ended, 999).endSec).toBe(60); // 進捗の経過時間より、終了のログを優先する
+  });
+
+  it("実行中のモックのログには終了のログがなく、終わったら付く", () => {
+    const logs = simulate({ ...DEFAULT_CONFIG, durationMin: 5 });
+    expect(formatSimulatorLog(logs, 0, false)).not.toContain("END");
+    expect(formatSimulatorLog(logs, 0, true).trimEnd().split("\n").at(-1)).toBe("1970-01-01 00:05:00.000 END");
+  });
+
   it("まだ何も書かれていないログも読める", () => {
     expect(parseLogFile("", 5)).toMatchObject({ endSec: 5, entries: [], warnings: [] });
   });
 
   it("モックのログは、書き出して読み直しても変わらない", () => {
     const logs = simulate(DEFAULT_CONFIG);
-    expect(parseLogFile(formatSimulatorLog(logs, Date.UTC(2026, 11, 28)), logs.endSec)).toEqual(logs);
+    expect(parseLogFile(formatSimulatorLog(logs, Date.UTC(2026, 11, 28), true), 0)).toEqual(logs);
   });
 });

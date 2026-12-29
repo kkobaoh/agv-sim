@@ -21,6 +21,6 @@ export function sampleRunData(): RunData {
     spec: toAgvSpec(DEFAULT_CONFIG),
     map: sampleMap,
     progress: { state: "completed", elapsedSec: logs.endSec, durationSec: logs.endSec },
-    logText: formatSimulatorLog(logs, 0),
+    logText: formatSimulatorLog(logs, 0, true),
   };
 }

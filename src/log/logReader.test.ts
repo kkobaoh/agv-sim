@@ -12,6 +12,7 @@ const otherReader: LogReader = {
     return { timeMs: ((hour! * 60 + minute!) * 60 + second!) * 1000, rest: line.slice(match[0].length) };
   },
   startPattern: /^simulation begin$/,
+  endPattern: /^simulation end$/,
   unknownLines: "ignore",
   rules: [
     {
@@ -35,6 +36,8 @@ const otherText = [
   "system started",
   "[09:00:08] vehicle=V1 arrived node=102",
   "[09:00:09] vehicle=V1 arrived node=??",
+  "[09:00:30] simulation end",
+  "[09:00:40] vehicle=V1 arrived node=103",
 ].join("\n");
 
 describe("読み取り役の差し替え", () => {
@@ -45,7 +48,7 @@ describe("読み取り役の差し替え", () => {
         { kind: "status", timeSec: 0, agvId: "V1", status: "moving" },
         { kind: "move", timeSec: 8, agvId: "V1", pointId: 102 },
       ],
-      endSec: 8,
+      endSec: 30,
       // 関係のない2行は黙って飛ばし、値のおかしい1行だけを警告する
       warnings: ["ログに読めない行が1行あります（最初の行：[09:00:09] vehicle=V1 arrived node=??）"],
     });
