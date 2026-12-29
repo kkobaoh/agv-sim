@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { analyzeRun } from "../analysis/analyzeRun";
+import type { Analysis } from "../types/analysis";
 import { watchRun, type RunData } from "./watchRun";
 
-/** 実行データをAPIから取る。実行中は1秒ごとに取り直す。実行IDがなければ何もしない */
+/** 実行の情報をAPIから取る。実行中は1秒ごとに取り直す。実行IDがなければエラーにする */
 export function useRunData(runId: string | null) {
   const [data, setData] = useState<RunData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,17 +21,10 @@ export function useRunData(runId: string | null) {
     return () => controller.abort();
   }, [runId]);
 
-  return { data, error };
+  return { data, error: runId ? error : "実行IDが指定されていません。" };
 }
 
-/** 実行データを解析する。データが変わったときだけ計算し直す */
-export function useAnalysis(data: RunData) {
+/** 実行の情報を解析する。情報が変わったときだけ計算し直す */
+export function useAnalysis(data: RunData): Analysis {
   return useMemo(() => analyzeRun(data), [data]);
-}
-
-/** 実行データの取得と解析。実行IDがなければエラーにする */
-export function useSimulationAnalysis(runId: string | null) {
-  const { data, error } = useRunData(runId);
-  const analysis = useMemo(() => data && analyzeRun(data), [data]);
-  return { data, analysis, error: runId ? error : "実行IDが指定されていません。" };
 }

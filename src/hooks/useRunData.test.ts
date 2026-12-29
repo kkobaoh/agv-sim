@@ -6,7 +6,7 @@ import { simulate } from "../api/mock/simulate";
 import { formatLogFile } from "../log/formatLogFile";
 import { DEFAULT_CONFIG } from "../pages/setup/validateConfig";
 import type { SimulationProgress } from "../types/simulation";
-import { useSimulationAnalysis } from "./useSimulationAnalysis";
+import { useRunData } from "./useRunData";
 
 const progressOf = (state: SimulationProgress["state"]) => ({ state, elapsedSec: 60, durationSec: 3600 });
 /** 時間を進め、その間の通信も終わらせる */
@@ -27,10 +27,9 @@ afterEach(() => {
 it("実行中は1秒ごとに取り直し、終わったら止める", async () => {
   const getProgress = vi.spyOn(simulatorApi, "getProgress")
     .mockResolvedValueOnce(progressOf("running")).mockResolvedValue(progressOf("completed"));
-  const { result } = renderHook(() => useSimulationAnalysis("run-1"));
+  const { result } = renderHook(() => useRunData("run-1"));
   await advance(0);
   expect(result.current.data?.progress.state).toBe("running");
-  expect(result.current.analysis).not.toBeNull();
   await advance(1000);
   expect(result.current.data?.progress.state).toBe("completed");
   await advance(5000);
@@ -40,7 +39,7 @@ it("実行中は1秒ごとに取り直し、終わったら止める", async () 
 it("途中の通信エラーは知らせ、次に取れたら消す", async () => {
   vi.spyOn(simulatorApi, "getProgress")
     .mockResolvedValueOnce(progressOf("running")).mockRejectedValueOnce(new Error("切れました")).mockResolvedValue(progressOf("completed"));
-  const { result } = renderHook(() => useSimulationAnalysis("run-1"));
+  const { result } = renderHook(() => useRunData("run-1"));
   await advance(0);
   await advance(1000);
   expect(result.current.error).toBe("切れました");
@@ -53,20 +52,20 @@ it("途中の通信エラーは知らせ、次に取れたら消す", async () =
 it("設定を読めなければ、知らせて終わる", async () => {
   vi.spyOn(simulatorApi, "getConfig").mockRejectedValue(new Error("見つかりません"));
   const getProgress = vi.spyOn(simulatorApi, "getProgress");
-  const { result } = renderHook(() => useSimulationAnalysis("run-1"));
+  const { result } = renderHook(() => useRunData("run-1"));
   await advance(5000);
   expect(result.current.error).toBe("見つかりません");
   expect(getProgress).not.toHaveBeenCalled();
 });
 
 it("実行IDがなければ知らせる", () => {
-  const { result } = renderHook(() => useSimulationAnalysis(null));
+  const { result } = renderHook(() => useRunData(null));
   expect(result.current.error).toBe("実行IDが指定されていません。");
 });
 
 it("画面を離れたら取り直さない", async () => {
   const getProgress = vi.spyOn(simulatorApi, "getProgress").mockResolvedValue(progressOf("running"));
-  const { unmount } = renderHook(() => useSimulationAnalysis("run-1"));
+  const { unmount } = renderHook(() => useRunData("run-1"));
   await advance(0);
   unmount();
   await advance(5000);

@@ -1,5 +1,5 @@
 import { ResultDashboard } from "../../components/ResultDashboard";
-import { useAnalysis } from "../../hooks/useSimulationAnalysis";
+import { useAnalysis } from "../../hooks/useRunData";
 import type { RunData } from "../../hooks/watchRun";
 import { formatSec } from "../../lib/format";
 import { downloadResultFile } from "../../resultFile/downloadResultFile";
