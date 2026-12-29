@@ -1,6 +1,5 @@
-import type { SimulationLogs } from "../types/log";
+import type { LogEntry, SimulationLogs } from "../types/log";
 import type { LogReader } from "./logReader";
-import { readLine, type LineResult } from "./readLine";
 import { simulatorReader } from "./readers/simulatorReader";
 
 /**
@@ -55,4 +54,22 @@ function isUnreadable({ entry, unknown }: LineResult, reader: LogReader): boolea
 function unreadableWarning(results: LineResult[]): string[] {
   if (results.length === 0) return [];
   return [`ログに読めない行が${results.length}行あります（最初の行：${results[0]!.line}）`];
+}
+
+/** 1行を読んだ結果。entry がなく unknown でもなければ、読めない行 */
+interface LineResult {
+  line: string;
+  entry: LogEntry | null;
+  /** どの rule にも合わなかった（読み取り役の知らない種類の行） */
+  unknown: boolean;
+}
+
+/** 1行を、読み取り役の表にしたがって出来事にする。経過時間は startMs からの差 */
+function readLine(line: string, startMs: number, reader: LogReader): LineResult {
+  const timed = reader.readTime(line);
+  if (!timed) return { line, entry: null, unknown: true };
+  const rule = reader.rules.find(({ pattern }) => pattern.test(timed.rest));
+  if (!rule) return { line, entry: null, unknown: true };
+  const entry = rule.toEntry(rule.pattern.exec(timed.rest)!, (timed.timeMs - startMs) / 1000);
+  return { line, entry, unknown: false };
 }

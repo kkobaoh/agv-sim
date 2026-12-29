@@ -1,5 +1,6 @@
-import type { PointStat, Timeline } from "../types/analysis";
-import { groupBy, sum } from "../lib/collections";
+import type { PointStat } from "../../types/analysis";
+import type { Timeline } from "../../types/timeline";
+import { groupBy, sum } from "../../lib/collections";
 
 /** 止まったままのAGVの渋滞を、ポイントごとに集計する */
 export function pointStats(timeline: Timeline): PointStat[] {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeLogs } from "../../analysis/analyzeLogs";
-import { buildTimeline } from "../../analysis/buildTimeline";
+import { buildTimeline } from "../../analysis/timeline/buildTimeline";
 import { entriesOf } from "../../log/entriesOf";
 import { parseLogFile } from "../../log/parseLogFile";
 import { DEFAULT_CONFIG } from "../../pages/setup/validateConfig";

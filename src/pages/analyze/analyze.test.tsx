@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { analyzeRun } from "../../analysis/analyzeRun";
+import { analyzeRun } from "../../analysis/analyzeLogs";
 import * as download from "../../lib/downloadTextFile";
 import { formatResultFile, parseResultFile } from "../../resultFile/resultFile";
 import { sampleRunData } from "../../stories/sampleData";

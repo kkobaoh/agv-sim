@@ -1,4 +1,4 @@
-import { standardTransferSec } from "../../analysis/equipmentStats";
+import { standardTransferSec } from "../../analysis/stats/equipmentStats";
 import type { AgvStatus, SimulationLogs } from "../../types/log";
 import type { PointId } from "../../types/map";
 import type { SimulationConfig } from "../../types/simulation";

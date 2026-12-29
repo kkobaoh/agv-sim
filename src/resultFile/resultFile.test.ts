@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeRun } from "../analysis/analyzeRun";
+import { analyzeRun } from "../analysis/analyzeLogs";
 import { sampleRunData } from "../stories/sampleData";
 import { resultFileName } from "./downloadResultFile";
 import { formatResultFile, parseResultFile } from "./resultFile";

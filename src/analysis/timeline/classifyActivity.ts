@@ -1,6 +1,6 @@
-import type { Activity } from "../types/analysis";
-import type { AgvStatus } from "../types/log";
-import type { PointId } from "../types/map";
+import type { Activity } from "../../types/timeline";
+import type { AgvStatus } from "../../types/log";
+import type { PointId } from "../../types/map";
 
 /** 行動を決めるのに必要な、AGVの状態 */
 export interface AgvSituation {

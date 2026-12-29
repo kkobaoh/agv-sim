@@ -1,4 +1,5 @@
-import type { Transfer, Transport } from "../types/analysis";
+import type { Transport } from "../../types/analysis";
+import type { Transfer } from "../../types/timeline";
 
 /** 同じAGVの「受け取り→受け渡し」を1回の搬送にまとめる */
 export function toTransports(transfers: Transfer[]): Transport[] {

@@ -1,6 +1,6 @@
-import type { Timeline } from "../types/analysis";
-import type { MapInfo } from "../types/map";
-import { edgeKey, keyOfEdge } from "./edgeKey";
+import type { Timeline } from "../../types/timeline";
+import type { MapInfo } from "../../types/map";
+import { edgeKey, keyOfEdge } from "../edgeKey";
 
 /** タイムラインの中の、ログの抜けや矛盾を疑うところを、警告の文にする */
 export function findWarnings(timeline: Timeline, map: MapInfo): string[] {
